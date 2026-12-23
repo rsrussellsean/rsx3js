@@ -52,7 +52,7 @@ html.rsx-ready .intro-veil { opacity: 0; }
 .intro-dust { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #d4e5ff 12%, rgba(84, 146, 255, .75) 38%, transparent 70%); opacity: 0; animation: intro-dust 8s linear infinite; }
 @keyframes intro-dust { 0% { opacity: 0; transform: translate(calc(var(--x) * -1), calc(var(--y) * -1)); } 18%, 82% { opacity: var(--a); } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 canvas.intro-bolts { transform: none; max-width: none; position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro-flash { position: absolute; inset: 0; background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(20, 100, 255, .5), transparent); opacity: 0; }
+.intro-flash { position: absolute; inset: 0; background: radial-gradient(ellipse 42% 22% at 50% 50%, rgba(20, 100, 255, .32), transparent); opacity: 0; }
 /* One soft swell of light, never a strobe. */
 html.rsx-ready .intro-flash { animation: intro-flash 1s ease-out .3s; }
 @keyframes intro-flash { 12% { opacity: 1; } }
