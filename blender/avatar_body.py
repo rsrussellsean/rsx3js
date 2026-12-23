@@ -73,9 +73,10 @@ def sleeve(p):
     rad = .122 - .016 * t + .012 * np.exp(-((t - .86) / .13) ** 2)
     rad = rad + .0055 * np.sin(u * 72 + 2.2 * np.sin(a) + .8) * smooth(.10, .20, u) * (.55 + .45 * np.cos(a + .6))   # bunching
     rad = rad + .0045 * np.sin(u * 118 + 1.6 * np.cos(a)) * smooth(.30, .40, u)
+    rad = rad - .038 * smooth(L - .105, L - .030, u)                                          # gathers into the cuff
     body = np.maximum(r - rad, np.maximum(-u - .02, u - (L - .035)))
     q = np.stack([u, v, w], -1)
-    return union(body * .8, ellipsoid(q, (.0, 0, 0), (.12, .122, .122)), .05)
+    return union(body * .7, ellipsoid(q, (.0, 0, 0), (.12, .122, .122)), .05)
 
 def opening(z):
     return .066 + .030 * smooth(1.00, 1.28, z) + .018 * smooth(.95, .72, z)
@@ -91,7 +92,7 @@ def jacket(p):
     return d
 
 def shirt(p):
-    d = torso(p, -.012); d = inter(d, .74 - p[..., 2], .02); fold = .004 * np.sin(p[..., 2] * 40 + p[..., 0] * 22) * smooth(1.15, .9, p[..., 2])
+    d = torso(p, -.012); d = inter(d, .74 - p[..., 2], .02); d = inter(d, np.abs(p[..., 0]) - .165, .03); fold = .004 * np.sin(p[..., 2] * 40 + p[..., 0] * 22) * smooth(1.15, .9, p[..., 2])
     return d - fold
 
 def trousers(p):
@@ -200,7 +201,7 @@ def build():
             q = p.copy(); q[..., 0] *= -s; return hand_local((q - WR) @ HAND.T)
         h = sculpt("Hand" + tag, fld, *((-.86, -.20, .64), (-.50, .16, 1.02)) if s < 0 else ((.50, -.20, .64), (.86, .16, 1.02)), .0048, skin, 7000, (hand_local, finger_joints, capsule, rbox, sphere, ellipsoid))
         P = coords(h); q = P.copy(); q[:, 0] *= -s; loc = (q - WR) @ HAND.T
-        C = np.tile(np.array([.935, .70, .565]), (len(P), 1)); w = np.zeros(len(P))
+        C = np.tile(np.array([.940, .685, .540]), (len(P), 1)); w = np.zeros(len(P))
         for J in JOINTS.values(): w = np.maximum(w, np.exp(-(np.linalg.norm(loc - J[3], axis=1) / .030) ** 2)); w = np.maximum(w, .4 * np.exp(-(np.linalg.norm(loc - J[1], axis=1) / .024) ** 2))
         C += (np.array([.92, .54, .44]) - C) * (w * .5)[:, None]; set_color(h, C); o["hand" + tag] = h; o["loc" + tag] = loc
     for k, ob in o.items():

@@ -68,6 +68,7 @@ z = coords(h["head"])[:, 2]; n = smooth(1.42 - DROP, 1.34 - DROP, z); skin(h["he
 
 def jacket_w(P):
     T = torso_w(P); u, v, w = B.arm_uvw(P); r = np.hypot(v, w); near = smooth(.045, -.015, r - .122)
+    far = smooth(.10, .18, u); near = near * (1 - far) + smooth(.060, .020, r - .122) * far           # past the shoulder the whole sleeve follows the arm
     a = smooth(-.06, .09, u) * near; cl = smooth(-.16, -.02, u) * near * (1 - a) * .55; el = smooth(B.UA - .055, B.UA + .055, u)
     W = {k: x * (1 - a) * (1 - cl) for k, x in T.items()}
     for t, s in (("R", P[:, 0] < 0), ("L", P[:, 0] >= 0)):
