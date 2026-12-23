@@ -9,27 +9,26 @@ EYE_R = .20                    # eyeball radius: large, so the eye sits flush li
 
 
 def skull(p):
-    d = ellipsoid(p, (0, .03, 1.84), (.355, .345, .33))
-    d = union(d, ellipsoid(p, (0, -.03, 1.60), (.315, .275, .20)), .16)          # wide soft jaw
+    d = ellipsoid(p, (0, .03, 1.84), (.350, .345, .33))
+    d = union(d, ellipsoid(p, (0, -.010, 1.650), (.345, .315, .215)), .14)       # one round face: no separate cheeks or jaw
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    d = union(d, ellipsoid(q, (.20, -.13, 1.565), (.145, .145, .115)), .09)      # cheeks
-    d = union(d, ellipsoid(p, (0, -.21, 1.455), (.10, .08, .05)), .10)           # chin
-    d = union(d, sphere(p, (0, -.325, 1.600), .017), .030)                       # button nose
+    d = union(d, ellipsoid(q, (.105, -.120, 1.575), (.175, .175, .125)), .13)    # a little fullness low on the cheeks
+    d = union(d, sphere(p, (0, -.322, 1.606), .017), .030)                       # button nose
     return d
 
 def ear(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    q = rot(q, (.355, .03, 1.61), (0, 0, 1), -22)
-    d = ellipsoid(q, (.365, .03, 1.615), (.055, .05, .088))
-    d = cut(d, ellipsoid(q, (.392, -.028, 1.618), (.032, .036, .052)), .025)
+    q = rot(q, (.355, .03, 1.63), (0, 0, 1), -28)
+    d = ellipsoid(q, (.400, .015, 1.622), (.072, .052, .094))
+    d = cut(d, ellipsoid(q, (.432, -.042, 1.626), (.042, .036, .060)), .025)
     return d
 
 def almond(p):
     """Eye opening: flat heavy upper lid sloping to the nose, rounder below."""
     x = np.abs(p[..., 0]) - EYE[0]; z = p[..., 2] - EYE[1]
     u = np.clip(x / .094, -1, 1)
-    top = .021 + .020 * u - .030 * np.abs(u) ** 3.2
-    bot = -.053 * (1 - np.abs(u) ** 2.4) ** .75 + .004 * u
+    top = .013 + .017 * u - .026 * np.abs(u) ** 3.2
+    bot = -.055 * (1 - np.abs(u) ** 2.4) ** .75 + .004 * u
     return np.maximum(np.maximum(z - top, bot - z), np.abs(x) - .094) * .8
 
 def face(p):
@@ -50,77 +49,70 @@ def surface_y(x, z, field=skull):
 def on_head(az, pol, r):
     """Spherical point: az 0 = face, + = his left; pol 0 = top."""
     a, t = math.radians(az), math.radians(pol)
-    return np.array([HC[0] + r * 1.02 * math.sin(t) * math.sin(a), HC[1] + .02 - r * math.sin(t) * math.cos(a), HC[2] + .035 + r * .98 * math.cos(t)])
+    return np.array([HC[0] + r * 1.02 * math.sin(t) * math.sin(a), HC[1] + .02 - r * math.sin(t) * math.cos(a), HC[2] + .035 + r * (.98 + .08 * max(math.cos(t), 0)) * math.cos(t)])
 
 def front(x, z, r):
     """Point over the forehead at a given x, z, r from the head centre."""
     y2 = r * r - x * x - (z - HC[2] - .035) ** 2
     return np.array([x, HC[1] + .02 - math.sqrt(max(y2, 0)), z])
 
-def lock(path, width, thick=.46, n=17, ring=10, wave=0.):
-    """One sculpted clump swept through path, from root to tapered tip."""
+def lock(path, width, thick=.46, n=22, ring=16, groove=.13, phase=0.):
+    """One soft sculpted petal of hair: full through the middle, curling to a rounded tip, with shallow combed grooves."""
     path = catmull(path, n); k = np.linspace(0, 1, n)
     N = path - np.array([HC[0], HC[1] + .02, HC[2] - .02])
-    if wave:
-        T = np.gradient(path, axis=0); B = np.cross(T, N); B /= np.linalg.norm(B, axis=1)[:, None]
-        path = path + B * (wave * np.sin(k * math.pi * 1.7) * k)[:, None]
-    prof = np.where(k < .42, .60 + .40 * np.sin(k / .42 * math.pi / 2), np.cos(np.clip((k - .42) / .58, 0, 1) * math.pi / 2) ** .66)
+    prof = np.where(k < .40, .66 + .34 * np.sin(k / .40 * math.pi / 2), 1 - np.clip((k - .40) / .60, 0, 1) ** 1.75)
     prof = np.maximum(prof, .03)
-    return sweep(path, N, width * prof, width * thick * prof ** .75, ring, .85)
+    pts, f, t = sweep(path, N, width * prof, width * thick * prof ** .85, ring, .90)
+    a = np.tile(np.linspace(0, 2 * math.pi, ring, endpoint=False), n); mid = np.repeat(path, ring, 0)
+    pts = mid + (pts - mid) * (1 - groove * (.5 + .5 * np.cos(4 * a + phase)) * np.clip(np.sin(a), 0, 1) * np.repeat(np.sin(np.clip(k * 1.1, 0, 1) * math.pi) ** .6, ring))[:, None]
+    return pts, f, t
 
 def hair_locks():
-    L = []; rnd = np.random.default_rng(7)
-    def F(ctrl, w, s=(0, 0), wave=0.):
-        """Mirrored fringe lock; s nudges the left copy so it is not a stamp."""
-        L.append(([front(-x, z, r) for x, z, r in ctrl], w, {"wave": wave}))
-        k = np.linspace(0, 1, len(ctrl)); L.append(([front(x + s[0]*a, z + s[1]*a, r) for (x, z, r), a in zip(ctrl, k)], w * 1.04, {"wave": -wave}))
-    def S(ctrl, w, j=0, wave=0.):
-        L.append(([on_head(*c) for c in ctrl], w, {"wave": wave}))
-        L.append(([on_head(-a + j, p + j * .5, r) for a, p, r in ctrl], w * 1.03, {"wave": -wave}))
-    # Fringe: centre part opening into an inverted V
-    F([(.020, 2.20, .415), (.050, 2.09, .464), (.100, 1.97, .464), (.106, 1.855, .436), (.060, 1.750, .412)], .080, (.004, .010), .012)
-    F([(.060, 2.20, .425), (.140, 2.09, .482), (.215, 1.95, .486), (.238, 1.82, .455), (.182, 1.712, .432)], .096, (.012, -.012), .016)
-    F([(.105, 2.19, .430), (.225, 2.07, .490), (.310, 1.93, .498), (.340, 1.79, .478), (.292, 1.648, .470)], .100, (-.008, .018), -.016)
-    F([(.150, 2.18, .435), (.300, 2.04, .498), (.392, 1.89, .512), (.418, 1.74, .498), (.420, 1.590, .520)], .100, (.004, -.014), .020)
-    # Temples and sides, flicking outwards over the ears
-    S([(48, 30, .44), (62, 54, .492), (70, 76, .492), (73, 95, .478), (69, 112, .482)], .086, 3, .008)
-    S([(66, 28, .445), (86, 54, .510), (93, 78, .515), (95, 97, .505), (102, 108, .600)], .108, -3, .022)
-    S([(82, 32, .44), (106, 60, .508), (113, 84, .505), (114, 105, .500), (106, 119, .590)], .106, 5, -.022)
-    S([(58, 60, .43), (66, 84, .425), (70, 102, .420), (72, 116, .415)], .070, 2)
-    S([(78, 58, .43), (84, 80, .430), (88, 92, .440), (91, 101, .462)], .070, -2)
-    # Upper tier: big clumps whose tips lift away from the silhouette
-    S([(14, 7, .440), (34, 28, .512), (52, 52, .545), (62, 74, .550), (74, 89, .625)], .116, 4, .028)
-    S([(40, 9, .440), (74, 32, .518), (90, 56, .552), (96, 78, .555), (110, 91, .635)], .116, -5, .028)
-    S([(8, 10, .445), (20, 30, .515), (34, 52, .535), (42, 72, .530), (54, 85, .580)], .104, -4, .024)
-    S([(60, 6, .45), (104, 28, .528), (118, 50, .562), (124, 72, .565), (138, 85, .640)], .114, 6, .028)
-    # Back: staggered rows
-    for i, az in enumerate((128, 152, 178, 204, 230)):
-        j = (i % 2) * 7 + rnd.uniform(-3, 3)
-        L.append(([on_head(*c) for c in ((az, 14, .43), (az + 4, 42, .512), (az + 7, 68 + j, .548), (az + 4, 86 + j, .535), (az + 14, 97 + j, .620))], .122, {"wave": .026}))
-    for i, az in enumerate((116, 140, 164, 190, 214, 240)):
-        j = (i % 2) * 7 + rnd.uniform(-3, 3)
-        L.append(([on_head(*c) for c in ((az, 48, .44), (az - 3, 76, .498), (az - 5, 98 + j, .488), (az - 2, 113 + j, .470), (az - 13, 124 + j, .540))], .110, {"wave": -.024}))
-    for i, az in enumerate((130, 155, 180, 205, 230)):
-        L.append(([on_head(*c) for c in ((az, 86, .42), (az + 2, 110, .428), (az + 3, 128, .405), (az + 7, 141 + (i % 2) * 5, .440))], .078, {"wave": .01}))
-    # Behind the ears and down to the collar
-    S([(98, 80, .460), (107, 100, .470), (112, 118, .455), (121, 131, .475)], .092, 3, .010)
-    S([(112, 92, .455), (120, 112, .465), (126, 129, .450), (135, 142, .470)], .092, -4, -.012)
-    for i, az in enumerate((142, 160, 180, 200, 218)):
-        L.append(([on_head(*c) for c in ((az, 96, .45), (az + 2, 116, .462), (az + 4, 132, .445), (az + 9, 145 + (i % 2) * 4, .462))], .090, {"wave": .012}))
-    # Crown fill, swirling out of the tuft
-    for i, az in enumerate((118, 150, 182, 214, 246)):
-        L.append(([on_head(*c) for c in ((az - 30, 4, .440), (az - 12, 16, .485), (az + 4, 34, .528), (az + 12, 54, .548), (az + 20, 68, .572))], .088, {"wave": .012}))
+    """Layered from the neck up, so each tier overlaps the roots of the one below."""
+    L = []; rnd = np.random.default_rng(11)
+    def H(w, *c, **kw): L.append(([on_head(*q) for q in c], w, kw))
+    def F(w, *c, **kw): L.append(([front(*q) for q in c], w, kw))
+    def petal(az, pol, tip, w, r, bend, flick, **kw):
+        """Root at (az, pol) falling to polar angle tip; bend swings the tip sideways, flick lifts it off the head."""
+        d = tip - pol; H(w, (az, pol, r - .045), (az - bend * .45, pol + d * .28, r + .020), (az - bend * .55, pol + d * .60, r + .022), (az + bend * .05, pol + d * .86, r + flick * .40), (az + bend * .80, tip + 1, r + flick * .95), (az + bend * 1.45, tip + 1, r + flick * 1.45), phase=rnd.uniform(0, 6.3), **kw)
+    # Neck and lower back
+    for i, az in enumerate(range(114, 247, 19)): petal(az, 84, 138 + (i % 2) * 6, .084, .420, 10 if i % 2 else -10, .050)
+    for i, az in enumerate(range(106, 255, 21)): petal(az, 66, 119 + (i % 2) * 8, .098, .452, -13 if i % 2 else 13, .070)
+    for i, az in enumerate(range(98, 263, 27)): petal(az, 44, 100 + (i % 2) * 8, .114, .478, 15 if i % 2 else -13, .080)
+    # Sides, sweeping down to the tops of the ears
+    for s in (-1, 1):
+        petal(s * 60, 54, 97, .070, .432, s * 6, .015); petal(s * 80, 56, 95, .078, .446, s * 10, .040); petal(s * 104, 52, 106, .088, .452, s * 10, .060)
+        petal(s * 74, 34, 88, .094, .474, s * 14, .085); petal(s * 98, 34, 92, .100, .478, s * 14, .095)
+    # Middle tiers: the wide, tousled silhouette
+    for i, az in enumerate(range(112, 249, 27)): petal(az, 22, 77 + (i % 2) * 9, .124, .504, -16 if i % 2 else 15, .085)
+    for s in (-1, 1):
+        petal(s * 54, 20, 78, .122, .490, s * 15, .075, thick=.38); petal(s * 80, 16, 73, .138, .500, s * 15, .090, thick=.36); petal(s * 106, 18, 80, .112, .506, s * 16, .095)
+    # Fringe: curtains falling from an off-centre part
+    F(.098, (-.16, 2.20, .430), (-.31, 2.11, .488), (-.415, 1.97, .500), (-.420, 1.83, .492), (-.365, 1.725, .484), (-.410, 1.660, .505))
+    F(.098, (.13, 2.20, .430), (.29, 2.11, .488), (.400, 1.98, .500), (.412, 1.84, .492), (.360, 1.730, .484), (.410, 1.665, .505), phase=2.)
+    F(.092, (-.08, 2.21, .435), (-.200, 2.12, .492), (-.300, 1.98, .498), (-.310, 1.85, .478), (-.250, 1.755, .455), (-.262, 1.700, .455), phase=1.)
+    F(.094, (.05, 2.21, .435), (.175, 2.13, .492), (.275, 1.99, .498), (.290, 1.86, .478), (.238, 1.760, .455), (.250, 1.700, .455), phase=4.)
+    F(.080, (-.045, 2.20, .437), (-.100, 2.13, .490), (-.175, 2.01, .492), (-.192, 1.90, .468), (-.140, 1.810, .440), (-.092, 1.765, .432), phase=3.)
+    F(.084, (-.012, 2.20, .437), (.065, 2.13, .492), (.142, 2.01, .494), (.160, 1.90, .468), (.115, 1.805, .440), (.062, 1.755, .432), phase=5.)
+    # Crown: short petals spilling out of the whorl
+    for i, az in enumerate((-76, -50, 48, 74, 104, 138, 172, 206, 240, 268)):
+        b = 18 if i % 2 else -14; e = 46 + (i % 3) * 6
+        H(.124, (az, -8, .455), (az, 5, .500), (az - b * .5, e * .38, .526), (az - b * .4, e * .70, .530), (az + b * .7, e, .545), (az + b * 1.3, e + 3, .572), phase=rnd.uniform(0, 6.3), thick=.38)
+    # Over the top of the part, laid along the fringe so no scalp or cap shows
+    for s, x in ((-1, -.03), (1, .0)):
+        F(.092, (x + s * .02, 2.300, .470), (x + s * .070, 2.285, .492), (x + s * .165, 2.200, .505), (x + s * .260, 2.075, .510), (x + s * .325, 1.960, .512), (x + s * .375, 1.900, .528), phase=2. + s)
+        F(.074, (x + s * .00, 2.290, .468), (x + s * .030, 2.265, .486), (x + s * .085, 2.170, .500), (x + s * .150, 2.060, .504), (x + s * .185, 1.970, .500), phase=s * 1.)
     return L
 
 def tuft():
-    b = on_head(12, 4, .45)
-    P = [b + V(-.01, .02, -.05), b + V(.0, .02, .05), b + V(.035, .01, .115), b + V(.095, -.01, .130), b + V(.140, -.025, .095)]
-    path = catmull(P, 16); k = np.linspace(0, 1, 16)
-    w = .036 * np.maximum(np.cos(np.clip((k - .15) / .85, 0, 1) * math.pi / 2) ** .7, .05)
-    return sweep(path, np.tile([0., -1., .2], (16, 1)), w, w * .8, 10)
+    b = on_head(6, 5, .515)
+    P = [b + V(-.02, .02, -.06), b + V(-.015, .02, .035), b + V(.012, .012, .098), b + V(.066, -.004, .122), b + V(.118, -.018, .100), b + V(.140, -.024, .066)]
+    path = catmull(P, 20); k = np.linspace(0, 1, 20)
+    w = .034 * np.maximum(np.cos(np.clip((k - .20) / .80, 0, 1) * math.pi / 2) ** .6, .05)
+    return sweep(path, np.tile([0., -1., .2], (20, 1)), w, w * .8, 12)
 
 def hair_cap(p):
-    d = ellipsoid(p, (0, .055, 1.85), (.415, .405, .405))
+    d = ellipsoid(p, (0, .055, 1.86), (.415, .405, .480))
     d = union(d, ellipsoid(p, (0, .115, 1.63), (.355, .300, .215)), .08)          # nape
     front = np.maximum(np.maximum(p[..., 1] + .13, p[..., 2] - 1.99 + .3 * np.abs(p[..., 0])), np.abs(p[..., 0]) - .325)
     d = cut(d, front * .8, .03)                                                  # open the forehead
@@ -130,15 +122,15 @@ def hair_cap(p):
 
 
 def build():
-    skin = material("Skin", (.93, .70, .56), .55, vcol=True); hairm = material("Hair", (.040, .040, .048), .62)
+    skin = material("Skin", (.95, .74, .61), .55, vcol=True); hairm = material("Hair", (.050, .046, .054), .60)
     dark = material("Lash", (.04, .03, .035), .5); lip = material("Lip", (.45, .20, .17), .6); eye = material("Eye", (1, 1, 1), .08)
     out = {}
     head = sculpt("Head", face, (-.47, -.42, 1.22), (.47, .42, 2.20), .0065, skin, 18000, (skull, ear, almond, rot, ellipsoid, capsule))
     P = coords(head); out["head"] = head; X = np.abs(P[:, 0])
-    base = np.array([.905, .655, .515]); C = np.tile(base, (len(P), 1))
+    base = np.array([.930, .700, .575]); C = np.tile(base, (len(P), 1))
     def tint(col, w): C[:] = C + (np.array(col) - C) * w[:, None]
-    tint((.93, .50, .42), .42 * np.exp(-(((X - .215) / .085) ** 2 + ((P[:, 2] - 1.565) / .055) ** 2)) * (P[:, 1] < -.05))
-    tint((.88, .36, .28), .80 * np.exp(-(((P[:, 0]) / .026) ** 2 + ((P[:, 2] - 1.600) / .022) ** 2)) * (P[:, 1] < -.2))
+    tint((.93, .50, .42), .42 * np.exp(-(((X - .225) / .080) ** 2 + ((P[:, 2] - 1.580) / .050) ** 2)) * (P[:, 1] < -.05))
+    tint((.90, .46, .38), .62 * np.exp(-(((P[:, 0]) / .026) ** 2 + ((P[:, 2] - 1.606) / .022) ** 2)) * (P[:, 1] < -.2))
     tint((.88, .48, .40), .45 * smooth(.35, .41, X) * smooth(1.76, 1.60, P[:, 2]))
     tint((.70, .42, .34), .55 * smooth(.012, -.006, almond(P)) * (P[:, 1] < -.1))
     set_color(head, C); set_sway(head, np.zeros(len(P)))
@@ -153,14 +145,15 @@ def build():
 
     # Eyes: front cap of a sphere, planar UVs for the painted iris
     for s, tag in ((-1, "R"), (1, "L")):
-        x, z = s * EYE[0], EYE[1]; yf = surface_y(x, z) + .013; c = np.array([x, yf + EYE_R, z])
-        yaw = s * .10                                                              # face curves away at the sides
+        x, z = s * EYE[0], EYE[1]; yf = surface_y(x, z); e_ = .02
+        turn = math.atan2(surface_y(x + s * e_, z) - surface_y(x - s * e_, z), 2 * e_) * .92; yaw = s * turn     # the face curves away here, so the eye turns with it
+        c = np.array([x, yf, z]) + np.array([-math.sin(yaw), math.cos(yaw), 0]) * (EYE_R + .011); gaze = math.sin(-s * turn * .42)
         rings, seg = 14, 36; pts = [(0, -1, 0)]; uv = [(0, 0)]
         for i in range(1, rings + 1):
             t = i / rings * .62
             for j in range(seg):
                 a = 2 * math.pi * j / seg; pts.append((math.sin(t) * math.cos(a), -math.cos(t), math.sin(t) * math.sin(a))); uv.append((math.sin(t) * math.cos(a), math.sin(t) * math.sin(a)))
-        pts = np.array(pts); uv = np.array(uv) / .60 * .5 + .5
+        pts = np.array(pts); uv = np.clip((np.array(uv) - [gaze, 0]) / .60 * .5 + .5, .01, .99)
         R = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
         fc = [(1 + j, 1 + (j + 1) % seg, 0) for j in range(seg)]
         fc += [(1 + i*seg + j, 1 + i*seg + (j+1) % seg, 1 + (i+1)*seg + (j+1) % seg, 1 + (i+1)*seg + j)[::-1] for i in range(rings-1) for j in range(seg)]
@@ -174,16 +167,16 @@ def build():
             for iu in range(nu):
                 h = (iu / (nu - 1) - .5) * 1.10; v = .20 + iv / (nv - 1) * .62
                 q = np.array([math.sin(h) * math.cos(v), -math.cos(h) * math.cos(v), math.sin(v)]); Lp.append(R @ q * rr + c)
-                col.append((.07, .045, .05) if iv < 2 else (.90, .66, .53))
+                col.append((.07, .045, .05) if iv < 2 else (.925, .70, .58))
         fl = [(b*nu+a, b*nu+a+1, (b+1)*nu+a+1, (b+1)*nu+a) for b in range(nv-1) for a in range(nu-1)]
         l = make("Lid" + tag, Lp, fl, skin, closed=False); set_color(l, np.array(col)); set_sway(l, np.zeros(len(Lp))); out["lid" + tag] = l
         # Lash line hugging the upper opening, with a small outer flick
         us = np.linspace(-1, 1, 15); LP = []
         for uu in us:
-            xx = EYE[0] + uu * .095; zz = EYE[1] + .021 + .020 * uu - .030 * abs(uu) ** 3.2 + .002
+            xx = EYE[0] + uu * .095; zz = EYE[1] + .013 + .017 * uu - .026 * abs(uu) ** 3.2 + .003
             LP.append((s * xx, surface_y(xx, zz) + .001, zz))
-        LP.append((s * (EYE[0] + .110), surface_y(EYE[0] + .110, EYE[1] + .019) + .002, EYE[1] + .019))
-        path = catmull(LP, 34); k = np.linspace(0, 1, 34); w = .0105 * np.sin(np.pi * np.clip(k * .86 + .06, 0, 1)) ** .6
+        LP.append((s * (EYE[0] + .106), surface_y(EYE[0] + .106, EYE[1] + .008) + .001, EYE[1] + .008))
+        path = catmull(LP, 34); k = np.linspace(0, 1, 34); w = .0125 * np.sin(np.pi * np.clip(k * .86 + .06, 0, 1)) ** .6
         pts, f, _ = sweep(path, np.tile([0., -1., 0.], (34, 1)), w, w * .8, 8); out["lash" + tag] = make("Lash" + tag, pts, f, dark)
         # Brow, mostly tucked behind the fringe
         BP = [(s * a, surface_y(a, b) - .001, b) for a, b in ((.075, 1.722), (.125, 1.742), (.185, 1.758), (.245, 1.752))]
@@ -198,8 +191,8 @@ def build():
         P = np.array([(a, surface_y(a, b) - .0005, b) for a, b in zip(X_, Z)]); k = np.linspace(0, 1, 21)
         w = .0060 * np.sin(np.pi * np.clip(k, .05, .95)) ** .45
         return sweep(P, np.tile([0., -1., 0.], (21, 1)), w, w * .8, 8)
-    frown = lambda u, gx=False: u * .040 if gx else 1.527 - .0135 * u * u
-    smirk = lambda u, gx=False: u * .052 + .006 if gx else 1.519 + .013 * u * u + .010 * u
+    frown = lambda u, gx=False: u * .040 if gx else 1.543 - .0115 * u * u
+    smirk = lambda u, gx=False: u * .052 + .006 if gx else 1.537 + .013 * u * u + .010 * u
     pts, f, _ = stroke(frown); m = make("Mouth", pts, f, lip); set_sway(m, np.zeros(len(pts)))
     m.shape_key_add(name="Basis"); k = m.shape_key_add(name="smirk"); k.value = 0; k.data.foreach_set("co", stroke(smirk)[0].astype(np.float32).ravel())
     out["mouth"] = m
@@ -210,11 +203,11 @@ def eye_texture(path, n=512):
     y, x = np.mgrid[0:n, 0:n]; u = ((x + .5) / n - .5) * 1.2 * EYE_R; v = ((y + .5) / n - .5) * 1.2 * EYE_R
     r = np.hypot(u, v); img = np.ones((n, n, 4), dtype=np.float32)
     white = np.array([.93, .92, .93]) - np.clip((v - .0) / .05, 0, 1)[..., None] * np.array([.30, .30, .26])
-    iris_r = .0560; e = .0016
+    iris_r = .0610; e = .0016
     s = lambda a, b, q: np.clip((q - a) / (b - a), 0, 1)
     glow = np.exp(-(((u) / .030) ** 2 + ((v + .024) / .017) ** 2))
     iris = np.array([.085, .050, .040]) + glow[..., None] * np.array([.30, .165, .10])
-    iris = iris * (1 - .75 * s(.040, .056, r))[..., None]
+    iris = iris * (1 - .75 * s(.044, .061, r))[..., None]
     pupil = 1 - s(.021, .024, r); iris = iris * (1 - pupil[..., None]) + pupil[..., None] * np.array([.012, .010, .012])
     m = (1 - s(iris_r - e, iris_r + e, r))[..., None]; c = white * (1 - m) + iris * m
     for hx, hz, hr, a in ((-.014, .013, .0085, .95), (.013, -.016, .0042, .5)):

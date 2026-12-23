@@ -9,13 +9,23 @@ import avatar_head as H, avatar_body as B
 
 reset(); h = H.build(); H.eye_texture(os.path.join(tempfile.gettempdir(), "rsx-eye.png"), 256); b = B.build()
 
+# The reference head sits right down on the collar.
+DROP = .075
+for k, o in h.items():
+    if k.startswith("eyec"): h[k] = o - np.array([0, 0, DROP]); continue
+    P = coords(o); P[:, 2] -= DROP; o.data.vertices.foreach_set("co", P.astype(np.float32).ravel())
+    if o.data.shape_keys:
+        for kb in o.data.shape_keys.key_blocks:
+            Q = np.zeros(len(P) * 3, dtype=np.float32); kb.data.foreach_get("co", Q); Q[2::3] -= DROP; kb.data.foreach_set("co", Q)
+    o.data.update()
+
 # ---------- skeleton ----------
 J = {"root": ((0, 0, 0), (0, 0, .2), None), "hips": ((0, .02, .66), (0, .02, .80), "root"), "spine": ((0, .02, .80), (0, .02, .98), "hips"),
      "chest": ((0, .02, .98), (0, .02, 1.24), "spine"), "neck": ((0, .03, 1.27), (0, .03, 1.37), "chest"), "head": ((0, .03, 1.37), (0, .03, 2.2), "neck")}
 for tag, s in (("R", -1), ("L", 1)):
     m = lambda p, s=s: (float(p[0]) * -s, float(p[1]), float(p[2]))
     e = h["eyec" + tag]; J["eye" + tag] = (tuple(e), (e[0], e[1] - .2, e[2]), "head"); J["lid" + tag] = (tuple(e), (e[0], e[1] - .19, e[2] + .06), "head")
-    br = (s * .16, -.30, 1.75); J["brow" + tag] = (br, (br[0], br[1] - .06, br[2]), "head")
+    br = (s * .16, -.30, 1.75 - DROP); J["brow" + tag] = (br, (br[0], br[1] - .06, br[2]), "head")
     J["clavicle" + tag] = (m((-.05, .02, 1.17)), m(B.SH), "chest"); J["upperArm" + tag] = (m(B.SH), m(B.EL), "clavicle" + tag)
     J["foreArm" + tag] = (m(B.EL), m(B.WR), "upperArm" + tag); J["hand" + tag] = (m(B.WR), m(B.WR + B.D * .10), "foreArm" + tag)
     for f, P in B.JOINTS.items():
@@ -54,7 +64,7 @@ def torso_w(P):
 one = lambda ob, bone: skin(ob, {bone: np.ones(len(ob.data.vertices))})
 for k in ("hair", "mouth", "lashL", "lashR"): one(h[k], "head")
 for t in "LR": one(h["eye" + t], "eye" + t); one(h["lid" + t], "lid" + t); one(h["brow" + t], "brow" + t)
-z = coords(h["head"])[:, 2]; n = smooth(1.42, 1.34, z); skin(h["head"], {"head": 1 - n, "neck": n})
+z = coords(h["head"])[:, 2]; n = smooth(1.42 - DROP, 1.34 - DROP, z); skin(h["head"], {"head": 1 - n, "neck": n})
 
 def jacket_w(P):
     T = torso_w(P); u, v, w = B.arm_uvw(P); r = np.hypot(v, w); near = smooth(.045, -.015, r - .122)

@@ -35,7 +35,7 @@ function materials(source: Record<string, Material>, u: DressUniforms): Record<s
   const eye = source.Eye as MeshStandardMaterial;
   return {
     Skin: dress(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new Color("#ffb59a") }), u, { grain: 0.035, grainScale: 60, rim: 0.55, skin: true }),
-    Hair: std("#0a0809", 0.56, { rim: 0.42, sheen: 0 }),
+    Hair: std("#191517", 0.72, { rim: 0.42, sheen: 0 }),
     Lash: std("#0b090a", 0.6, { rim: 0 }), Lip: std("#74352c", 0.6, { rim: 0 }),
     Eye: dress(new MeshStandardMaterial({ map: eye?.map ?? null, roughness: 0.14, envMapIntensity: 0.5 }), u, { rim: 0, still: true }),
     Jacket: std("#17181d", 0.74, { grain: 0.13, scale: 130, rim: 0.4, sheen: 0.04 }), Rib: std("#0f1014", 0.88, { grain: 0.16, scale: 150, rim: 0.3, sheen: 0.04 }),
