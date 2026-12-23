@@ -1,10 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createClock } from "@/animations/masterTimeline";
 import { FRAMES } from "@/config/storyboard";
-import LoadingMark from "./LoadingMark";
 import { INTRO } from "@/config/introConfig";
 import { ScrollTrigger } from "@/lib/gsap";
 import { Director, pickTier } from "./director";
@@ -53,14 +52,17 @@ export default function CinematicIntro() {
   return <Film key={run} finish={finish} />;
 }
 
-/** Loading bar: at the start of each stage, how far it heads and roughly how long that stage takes. It eases in, so it waits rather than overshoots. */
-const LOADING = { start: { to: 0, secs: 0 }, files: { to: 0.35, secs: 2 }, shaders: { to: 0.82, secs: 3.5 }, frames: { to: 0.95, secs: 1 }, ready: { to: 1, secs: 0.3 } };
-export type LoadStage = "shaders" | "frames";
+/** Loading logo: at the start of each stage, how far it heads and roughly how long that stage takes. It eases in, so it waits rather than overshoots. */
+const LOADING = { files: { to: 0.45, secs: 2.5 }, shaders: { to: 0.85, secs: 4 }, frames: { to: 0.96, secs: 1.2 }, ready: { to: 1, secs: 0.3 } };
+export type LoadStage = keyof typeof LOADING;
+// The loading screen lives in the page's HTML (LoadingMark), so it is driven from <html>.
+const showLoad = (s: LoadStage) => { const h = root(); h.style.setProperty("--load", String(LOADING[s].to)); h.style.setProperty("--load-time", `${LOADING[s].secs}s`); h.classList.toggle("rsx-ready", s === "ready"); };
+const clearLoad = () => { const h = root(); h.style.removeProperty("--load"); h.style.removeProperty("--load-time"); h.classList.remove("rsx-ready"); };
 
 function Film({ finish }: { finish: (seen: boolean) => void }) {
   const [director] = useState(() => new Director(pickTier())), [ready, setReady] = useState(false), [parts, setParts] = useState<ReturnType<typeof createClock> | null>(null);
   const over = useRef(false), end = useCallback((seen: boolean) => { if (!over.current) { over.current = true; finish(seen); } }, [finish]);
-  const frozen = useRef(false), [load, setLoad] = useState<{ to: number; secs: number }>(LOADING.start);
+  const frozen = useRef(false);
 
   useEffect(() => {
     const site = document.getElementById("site"), h = hero(); site?.setAttribute("inert", ""); let shown = false;
@@ -80,17 +82,15 @@ function Film({ finish }: { finish: (seen: boolean) => void }) {
     const vis = () => { if (begun && !frozen.current) parts.tl.paused(document.hidden); }; document.addEventListener("visibilitychange", vis); return () => { clearTimeout(id); document.removeEventListener("visibilitychange", vis); };
   }, [ready, parts]);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === "Escape") end(true); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [end]);
-  const onReady = useCallback(() => { setLoad(LOADING.ready); setReady(true); }, []), onStage = useCallback((s: LoadStage) => setLoad(LOADING[s]), []);
-  useEffect(() => { const id = requestAnimationFrame(() => setLoad((l) => (l === LOADING.start ? LOADING.files : l))); return () => cancelAnimationFrame(id); }, []);
+  const onReady = useCallback(() => { showLoad("ready"); setReady(true); }, []), onStage = useCallback((s: LoadStage) => showLoad(s), []);
+  useEffect(() => { showLoad("files"); return clearLoad; }, []);
 
-  return (
+  return (<>
     <div id="rsx-intro" role="region" aria-label="Intro animation" data-ready={ready}>
       <Guard onError={() => end(false)}>{parts && <IntroScene director={director} onReady={onReady} onStage={onStage} />}</Guard>
-      <div className="intro-veil" data-gone={ready} aria-hidden="true" style={{ "--load": load.to, "--load-time": `${load.secs}s` } as CSSProperties}>
-        <LoadingMark />
-      </div>
-      <button type="button" className="intro-skip" onClick={() => end(true)}>Skip intro</button>
       {Panel && parts && <Panel director={director} tl={parts.tl} hold={() => { frozen.current = true; }} />}
     </div>
-  );
+    {/* Outside the film so it stays above the loading screen too. */}
+    <button type="button" className="intro-skip" onClick={() => end(true)}>Skip intro</button>
+  </>);
 }

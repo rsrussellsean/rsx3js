@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "RSX: Russell Sean Gonzalve. Full-stack engineer, QA automation engineer and AI developer.",
 };
 
-/** Runs before first paint: first visit to the home page, motion allowed, WebGL 2 present. */
-const INTRO_GATE = `try{var d=document.documentElement,q=location.search;if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("rsx-returning")&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&(!localStorage.getItem("${INTRO.storageKey}")||/[?&](intro|frame)=/.test(q))&&document.createElement("canvas").getContext("webgl2"))d.classList.add("rsx-intro")}catch(e){}`;
+/** Runs before first paint, and starts the loading logo filling before the app wakes up: first visit to the home page, motion allowed, WebGL 2 present. */
+const INTRO_GATE = `try{var d=document.documentElement,q=location.search;if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("rsx-returning")&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&(!localStorage.getItem("${INTRO.storageKey}")||/[?&](intro|frame)=/.test(q))&&document.createElement("canvas").getContext("webgl2")){d.classList.add("rsx-intro");addEventListener("DOMContentLoaded",function(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(!d.style.getPropertyValue("--load")){d.style.setProperty("--load-time","4s");d.style.setProperty("--load",".25")}})})})}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -58,8 +58,7 @@ export default function RootLayout({
         <SiteChrome />
         <div id="site">{children}</div>
         <CinematicIntro />
-        {/* Same loading screen, already there at first paint; the intro covers it as soon as it mounts. */}
-        <div className="intro-veil intro-boot" aria-hidden="true"><LoadingMark /></div>
+        <LoadingMark />
       </body>
     </html>
   );

@@ -39,21 +39,16 @@ html.rsx-intro .rsx-hero { position: fixed; inset: 0; z-index: 270; visibility: 
 html.rsx-intro.rsx-screen .rsx-hero { visibility: visible; }
 html.rsx-intro .grain, html.rsx-intro .scroll-progress, html.rsx-intro .cursor-dot, html.rsx-intro .cursor-ring, html.rsx-intro .rsx-replay { display: none; }
 html.rsx-intro body.has-cursor, html.rsx-intro body.has-cursor * { cursor: auto; }
-.intro-skip { position: absolute; right: clamp(1rem, 3vw, 2.5rem); bottom: clamp(1rem, 3vw, 2rem); z-index: 3; padding: .7rem 1.1rem; border: 1px solid rgba(160, 190, 240, .3); border-radius: .5rem; background: rgba(4, 9, 20, .5); color: #dbe6fb; font: 400 .85rem "MADERegular", sans-serif; cursor: pointer; }
+.intro-skip { position: fixed; right: clamp(1rem, 3vw, 2.5rem); bottom: clamp(1rem, 3vw, 2rem); z-index: 302; padding: .7rem 1.1rem; border: 1px solid rgba(160, 190, 240, .3); border-radius: .5rem; background: rgba(4, 9, 20, .5); color: #dbe6fb; font: 400 .85rem "MADERegular", sans-serif; cursor: pointer; }
 .intro-skip:hover { border-color: #00e5ff; color: #fff; }
-/* Loading: the logo fills with light as the scene gets ready. Only transform and opacity move, so it stays smooth while the page is busy. */
-.intro-veil { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: clamp(1rem, 2.4vh, 1.6rem); background: radial-gradient(ellipse 70% 60% at 50% 50%, #081a38 0%, #040c1c 45%, #02040a 100%); transition: opacity .5s ease-in-out .3s; pointer-events: none; }
-.intro-veil[data-gone="true"] { opacity: 0; }
-.intro-boot { display: none; position: fixed; z-index: 1000; --load: 0; --load-time: 0s; }
-html.rsx-intro .intro-boot { display: grid; }
-#rsx-intro ~ .intro-boot { display: none !important; }
-.intro-mark { position: relative; font: 400 clamp(3.2rem, 9vw, 6.5rem)/1 "Grifter", sans-serif; color: rgba(255, 255, 255, .13); }
-.intro-fill, .intro-fill span { display: block; transition: transform var(--load-time) cubic-bezier(.2, .7, .3, 1); }
-.intro-fill { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc((var(--load) - 1) * 100%)); }
-.intro-fill span { color: #fff; transform: translateX(calc((1 - var(--load)) * 100%)); }
-.intro-line { position: relative; width: clamp(9rem, 24vw, 17rem); height: 2px; border-radius: 2px; overflow: hidden; background: rgba(120, 170, 255, .14); }
-.intro-boot > * { animation: intro-in .4s ease-out both; }
-.intro-line i { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(90deg, #0088ff, #00e5ff); transform: scaleX(var(--load)); transition: transform var(--load-time) cubic-bezier(.2, .7, .3, 1); }
-.intro-line b { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); animation: intro-glint 1.5s ease-in-out infinite; }
-@keyframes intro-in { from { opacity: 0; } }
-@keyframes intro-glint { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+/* Loading: black, dust, and the logo filling up. Only transform and opacity move, so it stays smooth while the page is busy. */
+.intro-veil { display: none; position: fixed; inset: 0; z-index: 301; place-content: center; overflow: hidden; background: #000; transition: opacity .55s ease-in-out .3s; pointer-events: none; }
+html.rsx-intro .intro-veil { display: grid; }
+html.rsx-ready .intro-veil { opacity: 0; }
+.intro-mark { position: relative; font: 400 clamp(4rem, 13vw, 10rem)/1 "Grifter", sans-serif; color: rgba(255, 255, 255, .1); }
+.intro-fill, .intro-fill span { display: block; transition: transform var(--load-time, 0s) cubic-bezier(.3, .5, .5, 1); }
+.intro-fill { position: absolute; inset: 0; overflow: hidden; transform: translateY(calc((.88 - var(--load, 0) * .72) * 100%)); }
+.intro-fill span { color: #fff; transform: translateY(calc((var(--load, 0) * .72 - .88) * 100%)); }
+.intro-dust { position: absolute; border-radius: 50%; background: #dfeaff; opacity: 0; animation: intro-dust 10s linear infinite; }
+.intro-dust.near { background: radial-gradient(circle, #bcd4ff, transparent 70%); }
+@keyframes intro-dust { 0% { opacity: 0; transform: none; } 25%, 70% { opacity: var(--a); } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
