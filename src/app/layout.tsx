@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./intro.css";
 import CinematicIntro from "@/components/intro/CinematicIntro";
+import LoadingMark from "@/components/intro/LoadingMark";
 import { INTRO } from "@/config/introConfig";
 import SiteChrome from "@/components/portfolio/SiteChrome";
 
@@ -57,6 +58,8 @@ export default function RootLayout({
         <SiteChrome />
         <div id="site">{children}</div>
         <CinematicIntro />
+        {/* Same loading screen, already there at first paint; the intro covers it as soon as it mounts. */}
+        <div className="intro-veil intro-boot" aria-hidden="true"><LoadingMark /></div>
       </body>
     </html>
   );

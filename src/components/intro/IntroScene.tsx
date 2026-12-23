@@ -10,6 +10,7 @@ import EnergyTrail from "@/components/effects/EnergyTrail";
 import Shockwave from "@/components/effects/Shockwave";
 import { BEAT, DURATION } from "@/config/storyboard";
 import { INTRO } from "@/config/introConfig";
+import type { LoadStage } from "./CinematicIntro";
 import type { Director } from "./director";
 import { Lighting, Studio } from "./Environment";
 import { Furniture } from "./Furniture";
@@ -21,12 +22,13 @@ const BUDGET = 24, MIN_DPR = 0.6;
 const THRONE: [number, number] = [0, 1.82], DESK: [number, number] = [0, 0.68];
 
 /** Draw one frame of each look before the film starts, so no shader compiles mid-shot. */
-function Warmup({ director, onReady }: { director: Director; onReady: () => void }) {
+type Loading = { director: Director; onReady: () => void; onStage: (s: LoadStage) => void };
+function Warmup({ director, onReady, onStage }: Loading) {
   const { advance, setFrameloop } = useThree(), done = useRef(false);
   useEffect(() => {
     if (done.current) return; done.current = true; let live = true; const start = director.clock.t;
     (async () => {
-      performance.mark("rsx-scene"); await director.compile(); performance.mark("rsx-compiled");
+      performance.mark("rsx-scene"); onStage("shaders"); await director.compile(); performance.mark("rsx-compiled"); onStage("frames");
       for (const t of [2.05, 2.4, 1.1, 3.95, 4.9, 6.6, DURATION, start]) { if (!live) return; director.clock.t = t; advance(performance.now() / 1000); await new Promise((r) => requestAnimationFrame(r)); }
       performance.mark("rsx-warm");
       // Play the heaviest shot unseen and count real frames. A blocking pixel read-back is no use here: it mostly times the queue behind other apps.
@@ -35,11 +37,11 @@ function Warmup({ director, onReady }: { director: Director; onReady: () => void
       director.clock.t = start; advance(performance.now() / 1000); if (live) { director.playing = true; setFrameloop("always"); onReady(); }
     })();
     return () => { live = false; done.current = false; };
-  }, [director, advance, setFrameloop, onReady]);
+  }, [director, advance, setFrameloop, onReady, onStage]);
   return null;
 }
 
-export default function IntroScene({ director, onReady }: { director: Director; onReady: () => void }) {
+export default function IntroScene({ director, onReady, onStage }: Loading) {
   const setAvatar = useCallback((h: AvatarHandle) => { director.avatar = h; }, [director]);
   const driver = useCallback(() => director.state?.scene.pose ?? null, [director]);
   // Resolution lives in state so a window resize doesn't undo a reduction.
@@ -56,7 +58,7 @@ export default function IntroScene({ director, onReady }: { director: Director; 
         <Furniture director={director} url={INTRO.models.throne} span={THRONE} cell={0.115} glow="#0a7dff" solidAt={BEAT.chairSolid} state={(s) => s.scene.throne} sampleFrom="ThroneUpholstery" fades />
         <Furniture director={director} url={INTRO.models.desk} span={DESK} cell={0.17} glow="#00cfff" spread={0.8} solidAt={BEAT.deskSolid} state={(s) => s.scene.desk} sampleFrom="DeskBody" />
         <Electricity director={director} /><EnergyTrail director={director} /><Shockwave director={director} /><Dust director={director} count={director.quality.dust} />
-        <Warmup director={director} onReady={onReady} />
+        <Warmup director={director} onReady={onReady} onStage={onStage} />
       </Suspense>
     </Canvas>
   );
