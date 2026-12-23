@@ -1,6 +1,6 @@
 /**
  * Surface treatment shared by the avatar and the props: cloth grain, blue rim,
- * hair and hem sway, and a camera-distance dissolve. Patches a standard material.
+ * jacket hem sway, and a camera-distance dissolve. Patches a standard material.
  */
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, Vector2, Vector3, type IUniform, type WebGLProgramParametersWithUniforms } from "three";
 import { NOISE, NOISE_UNIFORM } from "@/shaders/chunks";

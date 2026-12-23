@@ -30,12 +30,13 @@ interface Props {
 }
 
 function materials(source: Record<string, Material>, u: DressUniforms): Record<string, Material> {
-  const std = (color: string, roughness: number, o: Partial<{ grain: number; scale: number; rim: number; sheen: number; metalness: number }> = {}) =>
-    dress(new MeshPhysicalMaterial({ color, roughness, metalness: o.metalness ?? 0, sheen: o.sheen ?? 0.01, sheenRoughness: 0.55, sheenColor: new Color("#8a93a8") }), u, { grain: o.grain, grainScale: o.scale, rim: o.rim });
+  const std = (color: string, roughness: number, o: Partial<{ grain: number; scale: number; rim: number; sheen: number; metalness: number; still: boolean }> = {}) =>
+    dress(new MeshPhysicalMaterial({ color, roughness, metalness: o.metalness ?? 0, sheen: o.sheen ?? 0.01, sheenRoughness: 0.55, sheenColor: new Color("#8a93a8") }), u, { grain: o.grain, grainScale: o.scale, rim: o.rim, still: o.still });
   const eye = source.Eye as MeshStandardMaterial;
   return {
     Skin: dress(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new Color("#ffb59a") }), u, { grain: 0.035, grainScale: 60, rim: 0.55, skin: true }),
-    Hair: std("#1d191b", 0.66, { rim: 0.42, sheen: 0 }),
+    // Styled hair: it follows the head exactly and never sways on its own.
+    Hair: std("#1d191b", 0.66, { rim: 0.42, sheen: 0, still: true }),
     Lash: std("#0b090a", 0.6, { rim: 0 }), Lip: std("#94493d", 0.6, { rim: 0 }),
     Eye: dress(new MeshStandardMaterial({ map: eye?.map ?? null, roughness: 0.14, envMapIntensity: 0.5 }), u, { rim: 0, still: true }),
     Jacket: std("#18191d", 0.74, { grain: 0.13, scale: 130, rim: 0.4, sheen: 0.04 }), Rib: std("#101115", 0.88, { grain: 0.16, scale: 150, rim: 0.3, sheen: 0.04 }),
