@@ -34,7 +34,7 @@ export function BuildFragments({ director, source, count, span, state }: { direc
   return <primitive object={mesh} />;
 }
 
-const dv = /* glsl */ `attribute vec4 aR; uniform float uTime, uSize; uniform vec3 uAt; varying float vI; void main(){ vec3 b = vec3(7., 3.2, 6.), p = position * b + vec3(sin(uTime * .23 + aR.x * 6.3), uTime * .05 * aR.y, cos(uTime * .19 + aR.z * 6.3)) * .25; p.x = mod(p.x - uAt.x + b.x * .5, b.x) - b.x * .5 + uAt.x; p.z += uAt.z * .4; vec4 mv = viewMatrix * vec4(p, 1.); vI = (.12 + .5 * aR.w * aR.w) * smoothstep(.35, 1.2, -mv.z); gl_PointSize = uSize * (.5 + aR.y) / -mv.z; gl_Position = projectionMatrix * mv; }`;
+const dv = /* glsl */ `attribute vec4 aR; uniform float uTime, uSize; uniform vec3 uAt; varying float vI; void main(){ vec3 b = vec3(7., 3.2, 6.), p = position * b + vec3(sin(uTime * .8 + aR.x * 6.3), uTime * .55 * (.4 + aR.y), cos(uTime * .6 + aR.z * 6.3)) * .25; p.y = mod(p.y, b.y); p.x = mod(p.x - uAt.x + b.x * .5, b.x) - b.x * .5 + uAt.x; p.z += uAt.z * .4; vec4 mv = viewMatrix * vec4(p, 1.); vI = (.12 + .5 * aR.w * aR.w) * smoothstep(.35, 1.2, -mv.z) * smoothstep(3.2, 3., p.y); gl_PointSize = uSize * (.5 + aR.y) / -mv.z; gl_Position = projectionMatrix * mv; }`;
 const df = /* glsl */ `varying float vI; uniform float uGain; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.22, .48, 1.) * smoothstep(1., 0., d) * vI * uGain, 1.); }`;
 export function Dust({ director, count }: { director: Director; count: number }) {
   const pts = useMemo(() => {

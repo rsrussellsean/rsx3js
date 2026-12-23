@@ -42,13 +42,17 @@ html.rsx-intro body.has-cursor, html.rsx-intro body.has-cursor * { cursor: auto;
 .intro-skip { position: fixed; right: clamp(1rem, 3vw, 2.5rem); bottom: clamp(1rem, 3vw, 2rem); z-index: 302; padding: .7rem 1.1rem; border: 1px solid rgba(160, 190, 240, .3); border-radius: .5rem; background: rgba(4, 9, 20, .5); color: #dbe6fb; font: 400 .85rem "MADERegular", sans-serif; cursor: pointer; }
 .intro-skip:hover { border-color: #00e5ff; color: #fff; }
 /* Loading: black, dust, and the logo filling up. Only transform and opacity move, so it stays smooth while the page is busy. */
-.intro-veil { display: none; position: fixed; inset: 0; z-index: 301; place-content: center; overflow: hidden; background: #000; transition: opacity .55s ease-in-out .3s; pointer-events: none; }
+.intro-veil { display: none; position: fixed; inset: 0; z-index: 301; place-content: center; overflow: hidden; background: #000; transition: opacity .55s ease-in-out .85s; pointer-events: none; }
 html.rsx-intro .intro-veil { display: grid; }
 html.rsx-ready .intro-veil { opacity: 0; }
 .intro-mark { position: relative; font: 400 clamp(4rem, 13vw, 10rem)/1 "Grifter", sans-serif; color: rgba(255, 255, 255, .1); }
 .intro-fill, .intro-fill span { display: block; transition: transform var(--load-time, 0s) cubic-bezier(.3, .5, .5, 1); }
-.intro-fill { position: absolute; inset: 0; overflow: hidden; transform: translateY(calc((.88 - var(--load, 0) * .72) * 100%)); }
-.intro-fill span { color: #fff; transform: translateY(calc((var(--load, 0) * .72 - .88) * 100%)); }
-.intro-dust { position: absolute; border-radius: 50%; background: #dfeaff; opacity: 0; animation: intro-dust 10s linear infinite; }
-.intro-dust.near { background: radial-gradient(circle, #bcd4ff, transparent 70%); }
-@keyframes intro-dust { 0% { opacity: 0; transform: none; } 25%, 70% { opacity: var(--a); } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+.intro-fill { position: absolute; inset: 0; overflow: hidden; transform: translateY(calc((.88 - var(--load, 0) * .77) * 100%)); }
+.intro-fill span { color: #fff; transform: translateY(calc((var(--load, 0) * .77 - .88) * 100%)); }
+.intro-dust { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #d4e5ff 12%, rgba(84, 146, 255, .75) 38%, transparent 70%); opacity: 0; animation: intro-dust 8s linear infinite; }
+@keyframes intro-dust { 0% { opacity: 0; transform: translate(calc(var(--x) * -1), calc(var(--y) * -1)); } 18%, 82% { opacity: var(--a); } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+canvas.intro-bolts { transform: none; max-width: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-flash { position: absolute; inset: 0; background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(20, 100, 255, .5), transparent); opacity: 0; }
+/* One soft swell of light, never a strobe. */
+html.rsx-ready .intro-flash { animation: intro-flash 1s ease-out .3s; }
+@keyframes intro-flash { 12% { opacity: 1; } }

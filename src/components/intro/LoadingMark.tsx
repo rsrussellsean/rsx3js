@@ -1,11 +1,25 @@
 import type { CSSProperties } from "react";
+import { SHOTS } from "@/config/cameraConfig";
+import { TIERS } from "@/config/introConfig";
+import { hash } from "@/lib/curves";
 
-/** Fixed scatter, so every visit looks the same. */
-const rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
-const DUST = Array.from({ length: 64 }, (_, i) => {
-  const near = rnd(i, 1) > 0.82, secs = 7 + rnd(i, 2) * 8;
-  return { left: `${(rnd(i, 3) * 100).toFixed(1)}%`, top: `${(12 + rnd(i, 4) * 92).toFixed(1)}%`, size: near ? 7 + rnd(i, 5) * 6 : 1.8 + rnd(i, 5) * 1.8, near, light: near ? 0.4 : 0.4 + rnd(i, 6) * 0.6, secs, delay: -rnd(i, 7) * secs, x: (rnd(i, 8) - 0.5) * 90, y: -(50 + rnd(i, 9) * 130) };
-});
+/**
+ * The film's own dust (see Dust in DigitalParticles) as its opening shot sees it: same specks, places and sizes.
+ * Positions are in vh from the middle of the screen, which is how the film's camera scales too.
+ */
+const DUST = (() => {
+  const { pos, look, fov } = SHOTS[0], zoom = 50 / Math.tan((fov * Math.PI) / 360), out = [];
+  for (let i = 0; i < TIERS.high.dust; i++) {
+    const [rx, ry, rz, rw] = [0, 1, 2, 3].map((k) => hash(i, 5 + k)), wrap = (x: number) => ((((x - look[0] + 3.5) % 7) + 7) % 7) - 3.5 + look[0];
+    const x = wrap((hash(i, 1) - 0.5) * 7 + Math.sin(rx * 6.3) * 0.25) - pos[0], y = hash(i, 2) * 3.2 - pos[1], far = pos[2] - (hash(i, 3) - 0.5) * 6 - Math.cos(rz * 6.3) * 0.25;
+    if (far < 1) continue;
+    const X = (x / far) * zoom, Y = (-y / far) * zoom; if (Math.abs(X) > 120 || Math.abs(Y) > 62) continue;
+    const secs = 5 + rw * 5, speed = 14 / far; // nearer specks cross the screen faster
+    out.push({ X, Y, size: ((100 / 60) * (0.5 + ry)) / far, light: Math.min(0.35 + 0.9 * rw * rw, 1), secs, delay: -rx * secs, dx: (rx - 0.5) * speed * 1.6 * secs * 0.5, dy: -speed * (0.5 + ry) * secs * 0.5 });
+  }
+  return out;
+})();
+const vh = (n: number) => `${n.toFixed(2)}vh`;
 
 /**
  * The loading screen: black, dust, and the logo filling up. It is part of the page's HTML, so it shows
@@ -14,8 +28,10 @@ const DUST = Array.from({ length: 64 }, (_, i) => {
 export default function LoadingMark() {
   return (
     <div className="intro-veil" aria-hidden="true">
-      {DUST.map((d, i) => <i key={i} className={d.near ? "intro-dust near" : "intro-dust"} style={{ left: d.left, top: d.top, width: d.size, height: d.size, animationDuration: `${d.secs.toFixed(1)}s`, animationDelay: `${d.delay.toFixed(1)}s`, "--x": `${d.x.toFixed(0)}px`, "--y": `${d.y.toFixed(0)}px`, "--a": d.light.toFixed(2) } as CSSProperties} />)}
+      {DUST.map((d, i) => <i key={i} className="intro-dust" style={{ left: `calc(50% + ${vh(d.X)})`, top: `calc(50% + ${vh(d.Y)})`, width: `max(2.4px, ${vh(d.size * 1.5)})`, animationDuration: `${d.secs.toFixed(1)}s`, animationDelay: `${d.delay.toFixed(1)}s`, "--x": vh(d.dx), "--y": vh(d.dy), "--a": d.light.toFixed(2) } as CSSProperties} />)}
+      <div className="intro-flash" />
       <div className="intro-mark">RSX<div className="intro-fill"><span>RSX</span></div></div>
+      <canvas className="intro-bolts" />
     </div>
   );
 }
