@@ -20,7 +20,7 @@ export const GRIPS = {
 } satisfies Record<string, Grip>;
 
 /** Lid-space grip for opening: fingertips under the free edge. */
-export const LID_GRIP: Grip = { p: [-0.13, 0.05, -0.655], F: [0.1, -0.22, 1], P: [0, -1, -0.22], shape: HANDS.pinch, pole: [-0.8, -0.5, -0.4] };
+export const LID_GRIP: Grip = { p: [-0.23, 0.05, -0.655], F: [0.1, -0.22, 1], P: [0, -1, -0.22], shape: HANDS.pinch, pole: [-0.8, -0.5, -0.4] };
 
 export function onLaptop(side: Side, g: Grip, lp: Vector3, lq: Quaternion, slip = 0): HandTarget {
   const m = side === "L" ? -1 : 1, local = handRotation(side, [g.F[0] * m, g.F[1], g.F[2]], [g.P[0] * m, g.P[1], g.P[2]]);

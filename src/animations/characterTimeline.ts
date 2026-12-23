@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { DESK_TOP } from "@/config/introConfig";
 import { BEAT } from "@/config/storyboard";
 import { smooth, smoother, track, track3, window4, type Key, type V3 } from "@/lib/curves";
 import { sumImpulses, type Impulse } from "@/lib/springs";
@@ -15,15 +16,15 @@ const SIT = BEAT.sitStart, DOWN = BEAT.seated;
 const hips = k3([[0, [0, 0, 0]], [0.3, [0.012, 0, 0]], [0.6, [-0.016, -0.004, 0.01]], [1.9, [-0.016, -0.004, 0.01]], [BEAT.contact, [-0.02, -0.006, 0.012]], [2.15, [0.02, -0.018, -0.01]], [2.36, [0.006, -0.004, 0]], [2.6, [0, 0, 0]],
   [SIT, [0, 0, 0]], [SIT + 0.14, [0, -0.02, -0.035]], [DOWN - 0.06, [0, -0.15, -0.225]], [DOWN + 0.02, [0, -0.158, -0.232]], [DOWN + 0.16, [0, -0.14, -0.23]], [5.3, [0, -0.14, -0.225]], [5.6, [0, -0.14, -0.2]], [6.2, [0, -0.14, -0.2]], [7.5, [0, -0.14, -0.21]]]);
 const spine = k3([[0, [0, 0, 0]], [0.3, [-2, 3, 1]], [0.6, [3, -7, 3]], [1.9, [3, -8, 3]], [BEAT.contact, [3, -8, 4]], [2.15, [-4, 5, -3]], [2.38, [1, -2, 1]], [2.6, [-1, -4, 0]], [SIT, [-1, -4, 0]],
-  [4.1, [15, -2, 0]], [4.32, [15, -1, 0]], [DOWN, [11, 0, 0]], [4.78, [1, 0, 0]], [5.05, [2, 0, 0]], [BEAT.placed, [15, 0, 0]], [5.8, [15, -2, 0]], [6.15, [18, -4, 0]], [6.5, [9, 0, 0]], [7.5, [8, 0, 0]]]);
-const chest = k3([[0, [0, 0, 0]], [0.6, [0, -5, 3]], [1.9, [0, -6, 3]], [2.16, [-3.2, 3.6, -2]], [2.38, [0, -1, 0]], [2.6, [-2, -3, 0]], [SIT, [-2, -3, 0]], [4.1, [6, 0, 0]], [DOWN, [3, 0, 0]], [4.8, [0, 0, 0]], [BEAT.placed, [8, 0, 0]], [6.15, [9, -3, 0]], [6.6, [4, 0, 0]]]);
+  [4.1, [15, -2, 0]], [4.32, [15, -1, 0]], [DOWN, [11, 0, 0]], [4.78, [1, 0, 0]], [5.05, [2, 0, 0]], [BEAT.placed, [15, 0, 0]], [5.8, [15, -2, 0]], [6.15, [10, 3, 0]], [6.5, [9, 0, 0]], [7.5, [8, 0, 0]]]);
+const chest = k3([[0, [0, 0, 0]], [0.6, [0, -5, 3]], [1.9, [0, -6, 3]], [2.16, [-3.2, 3.6, -2]], [2.38, [0, -1, 0]], [2.6, [-2, -3, 0]], [SIT, [-2, -3, 0]], [4.1, [6, 0, 0]], [DOWN, [3, 0, 0]], [4.8, [0, 0, 0]], [BEAT.placed, [8, 0, 0]], [6.15, [5, 2, 0]], [6.6, [4, 0, 0]]]);
 // Eyes lead every turn; the head follows about 80 ms later.
 const headR = k3([[0, [4, -2, -3]], [0.08, [4, -2, -3]], [0.26, [2, -20, -4]], [0.6, [1, -23, -3]], [1.76, [0, -26, -3]], [1.95, [2, -30, -4]], [BEAT.contact, [3, -31, -4]], [2.1, [-5, -22, 3]], [2.3, [3, -15, -3]], [2.42, [3, -8, -3]], [2.75, [2, -4, -4]], [3.5, [2, -3, -4]],
   [4.1, [8, -2, -2]], [DOWN, [10, 0, -1]], [4.8, [4, 0, 0]], [5.08, [4, 0, 0]], [BEAT.placed, [9, 3, -1]], [6.1, [6, -2, -1]], [6.5, [4, 0, 0]], [7.5, [6, 0, 0]]]);
 const eyeYaw = track([[0, 0], [0.04, 0], [0.13, -13], [0.4, -9], [1.8, -9], [2.1, -11], [2.35, -4], [2.55, 3], [3.5, 2], [4.2, 0]]);
 const eyePitch = track([[0, 0], [2.0, 3], [2.3, 5], [2.55, 0], [3.9, 0], [4.3, 5], [4.8, 0], [5.4, 9], [6.2, 6], [6.8, 3]]);
-const shoulderR = k3([[0, [0, 0, 0]], [0.3, [0, 0, -4]], [0.6, [0, 6, -14]], [1.9, [0, 8, -14]], [2.1, [0, -12, -5]], [2.35, [0, 4, -8]], [SIT, [0, 4, -6]], [DOWN, [0, 6, 0]], [BEAT.placed, [0, 16, -3]], [6.15, [0, 18, -8]], [6.6, [0, 8, 0]]]);
-const shoulderL = k3([[0, [0, 0, 0]], [SIT, [0, 0, 0]], [DOWN, [0, -6, 0]], [BEAT.placed, [0, -16, 3]], [6.2, [0, -14, 2]], [6.6, [0, -8, 0]]]);
+const shoulderR = k3([[0, [0, 0, 0]], [0.3, [0, 0, -4]], [0.6, [0, 6, -14]], [1.9, [0, 8, -14]], [2.1, [0, -12, -5]], [2.35, [0, 4, -8]], [SIT, [0, 4, -6]], [DOWN, [0, 6, 0]], [BEAT.placed, [0, 16, -3]], [6.15, [0, 14, -2]], [6.6, [0, 8, 0]]]);
+const shoulderL = k3([[0, [0, 0, 0]], [SIT, [0, 0, 0]], [DOWN, [0, -6, 0]], [BEAT.placed, [0, -16, 3]], [6.15, [0, -18, 8]], [6.6, [0, -8, 0]]]);
 
 const IMPULSES: Impulse[] = [
   { time: 0.3, dir: [0.10, 0.02, 0], freq: 2.6, damping: 6 }, { time: BEAT.contact, dir: [0.40, 0.12, -0.08], freq: 3.4, damping: 5.5 }, { time: BEAT.release, dir: [0.05, 0.22, -0.16], freq: 3, damping: 5 },
@@ -49,6 +50,9 @@ function sampleHand(keys: Key<HandTarget>[], t: number): HandTarget {
 
 const typing = (s: "R" | "L", L: LaptopState): HandTarget => { const m = s === "R" ? -1 : 1, p = L.position; return hand(s, [p.x + m * 0.17, p.y + 0.082, p.z - 0.215], [m * -0.22, -0.16, 1], [0, -1, -0.16], HANDS.typing, [m * 0.9, -0.5, -0.5]); };
 
+/** Beside the laptop, palm down on the desk. */
+const DESK_REST = hand("R", [-0.475, DESK_TOP + 0.062, 0.2], [0.22, -0.1, 1], [0.05, -1, -0.1], HANDS.topHold, [-0.9, -0.35, -0.6]);
+
 function rightHand(t: number, L: LaptopState): HandTarget {
   if (t < BEAT.contact) return sampleHand(FREE_R, t);
   const g = (x: keyof typeof GRIPS) => onLaptop("R", GRIPS[x], L.position, L.rotation);
@@ -59,8 +63,8 @@ function rightHand(t: number, L: LaptopState): HandTarget {
   // From the palm to the side edge while the left hand takes the other side.
   h = mixHand(h, g("side"), smoother(4.0, 4.36, t)); h = mixHand(h, g("top"), smoother(5.12, 5.4, t));
   if (t > BEAT.placed) {
-    const lid = lidFrame(L), lift = onLaptop("R", LID_GRIP, lid.position, lid.rotation);
-    h = mixHand(h, lift, smoother(BEAT.placed + 0.03, BEAT.openStart + 0.01, t)); h = mixHand(h, typing("R", L), smoother(6.13, 6.5, t));
+    // Frame 21: this arm, nearest the camera, stays low on the desk so his face is clear.
+    h = mixHand(h, DESK_REST, smoother(BEAT.placed, BEAT.openStart, t)); h = mixHand(h, typing("R", L), smoother(6.2, 6.55, t));
   }
   return h;
 }
@@ -72,7 +76,8 @@ function leftHand(t: number, L: LaptopState): HandTarget {
   const g = (x: keyof typeof GRIPS) => onLaptop("L", GRIPS[x], L.position, L.rotation);
   const reach = hand("L", [0.4, 0.86, 0.26], [-0.1, -0.1, 1], [-1, -0.2, 0], HANDS.open);
   let h = mixHand(idle, reach, smoother(3.8, 4.1, t)); h = mixHand(h, g("side"), smoother(4.06, 4.36, t)); h = mixHand(h, g("top"), smoother(5.12, 5.4, t));
-  return mixHand(h, typing("L", L), smoother(6.2, 6.55, t));
+  if (t > BEAT.placed) { const lid = lidFrame(L); h = mixHand(h, onLaptop("L", LID_GRIP, lid.position, lid.rotation), smoother(BEAT.placed + 0.03, BEAT.openStart + 0.01, t)); }
+  return mixHand(h, typing("L", L), smoother(6.13, 6.5, t));
 }
 
 // ---------- pose ----------

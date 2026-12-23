@@ -49,6 +49,9 @@ export const euler = ([p, y, r]: Triple) => new Quaternion().setFromAxisAngle(ne
 
 interface Joint { node: Object3D; parent: Joint | null; restP: Vector3; restQ: Quaternion; p: Vector3; d: Quaternion }
 
+/** Furthest the eyes turn sideways, in degrees. */
+const EYE_TURN = 5;
+
 export class Rig {
   readonly joints = new Map<string, Joint>();
   private lengths: Record<string, number> = {};
@@ -142,9 +145,11 @@ export class Rig {
   }
 
   private face(f: Face, head: Quaternion) {
+    // The eyeballs are large, so a small turn moves the iris a long way: ease into a limit before one eye goes all white.
+    const yaw = EYE_TURN * Math.tanh(f.yaw / EYE_TURN);
     for (const s of ["R", "L"] as const) {
       const flip = s === "R" ? -1 : 1;
-      this.place("eye" + s, head.clone().multiply(euler([f.pitch, f.yaw, 0])));
+      this.place("eye" + s, head.clone().multiply(euler([f.pitch, yaw, 0])));
       this.place("lid" + s, head.clone().multiply(euler([f.squint * 5 + f.blink * 23, 0, flip * f.squint * 2])));
       const b = this.j("brow" + s); this.place("brow" + s, head.clone().multiply(euler([0, 0, flip * f.brow * 9])));
       void b;

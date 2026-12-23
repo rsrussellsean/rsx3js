@@ -28,6 +28,9 @@ const gone = async (p, ms) => { await p.waitForSelector("#rsx-intro", { timeout:
   await p.reload(); await p.waitForTimeout(800); ok("return visit goes straight to the page", await live(p));
   await p.click(".rsx-replay"); ok("replay restarts the film", !!(await p.waitForSelector('#rsx-intro[data-ready="true"]', { timeout: 14000 }).catch(() => null)));
   await p.click(".intro-skip"); await p.waitForTimeout(100); ok("skip reveals the page at once", await live(p));
+  await p.waitForSelector("#rsx-intro", { state: "detached", timeout: 5000 }); await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(300); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+  await p.click(".rsx-brand"); ok("clicking the RSX logo replays the film", !!(await p.waitForSelector('#rsx-intro[data-ready="true"]', { timeout: 14000 }).catch(() => null)));
+  await p.click(".intro-skip"); await p.waitForSelector("#rsx-intro", { state: "detached", timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(1500); ok("no 3D canvas left behind", (await p.locator("#rsx-intro canvas").count()) === 0); ok("console clean through play, replay and skip", p.logs.length === 0, p.logs.join(" | ")); await p.context().close();
 }
 // 2. The rest barely touch the GPU, so they run side by side.
