@@ -166,8 +166,8 @@ def build():
     # Ribbed cuffs, hem and collar
     def cuff(side):
         def fn(a, u, out, r):
-            an = -a * 2 * math.pi * side; rad = .082 + .012 * out + r
-            q = SH + D * u + PN * (math.sin(an) * rad) + TH * (math.cos(an) * rad); return (q[0] * -side, q[1], q[2])
+            an = a * 2 * math.pi * side; rad = .082 + .012 * out + r
+            q = SH + D * u + PN * (math.sin(an) * rad) + TH * (math.cos(an) * rad); return (q[0] * side, q[1], q[2])
         return fn
     L = UA + FA
     o["cuffR"] = ribbed("CuffR", cuff(1), L - .052, L + .022, 6, 34, rib); o["cuffL"] = ribbed("CuffL", cuff(-1), L - .052, L + .022, 6, 34, rib)

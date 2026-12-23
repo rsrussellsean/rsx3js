@@ -44,3 +44,5 @@ next-env.d.ts
 /.shots/
 *.blend1
 /blender/raw/
+/.shots-dev.log
+__pycache__/

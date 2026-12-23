@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./intro.css";
+import CinematicIntro from "@/components/intro/CinematicIntro";
+import { INTRO } from "@/config/introConfig";
 import SiteChrome from "@/components/portfolio/SiteChrome";
 
 export const metadata: Metadata = {
   title: "RSXCode",
-  description:
-    "RSX — Russell Sean, creative developer. Forging ahead with elite web designs.",
+  description: "RSX: Russell Sean Gonzalve. Full-stack engineer, QA automation engineer and AI developer.",
 };
+
+/** Runs before first paint: first visit to the home page, motion allowed, WebGL 2 present. */
+const INTRO_GATE = `try{var d=document.documentElement,q=location.search;if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("rsx-returning")&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&(!localStorage.getItem("${INTRO.storageKey}")||/[?&](intro|frame)=/.test(q))&&document.createElement("canvas").getContext("webgl2"))d.classList.add("rsx-intro")}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -48,8 +53,10 @@ export default function RootLayout({
           type="font/otf"
           crossOrigin="anonymous"
         />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
         <SiteChrome />
-        {children}
+        <div id="site">{children}</div>
+        <CinematicIntro />
       </body>
     </html>
   );

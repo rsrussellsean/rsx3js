@@ -8,7 +8,7 @@
     "start": "npx serve out",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "node scripts/test.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

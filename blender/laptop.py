@@ -42,7 +42,7 @@ for v, q in zip(me.vertices, co): v.co = ((q[0] - mid[0]) * k, (q[1] - mid[1]) *
 print("LOGO aspect", ext[0] / ext[1]); t = bpy.data.objects.new("Logo", me); bpy.context.collection.objects.link(t); me.materials.clear(); me.materials.append(logo); lid.append(t)
 L_ = join("LaptopLid", lid)
 SW, SH_ = .752, .470                                               # 16:10 display, facing the keyboard when shut
-S_ = make("Screen", [(-SW/2, -SH_/2 + .004, ZT + .0003), (SW/2, -SH_/2 + .004, ZT + .0003), (SW/2, SH_/2 + .004, ZT + .0003), (-SW/2, SH_/2 + .004, ZT + .0003)], [(0, 3, 2, 1)], scr, False)
+S_ = make("Screen", [(-SW/2, -SH_/2 + .004, ZT + .0003), (SW/2, -SH_/2 + .004, ZT + .0003), (SW/2, SH_/2 + .004, ZT + .0003), (-SW/2, SH_/2 + .004, ZT + .0003)], [(0, 3, 2, 1)], scr, False, closed=False)
 piv = V(0, HY, ZT)
 for o in (L_, S_):
     for v in o.data.vertices: v.co = [a - b for a, b in zip(v.co, piv)]

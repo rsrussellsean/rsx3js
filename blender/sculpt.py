@@ -95,7 +95,14 @@ def material(name, color, rough=.7, metal=0., emit=None, **kw):
         m.node_tree.links.new(n.outputs[0], b.inputs["Base Color"])
     return m
 
-def make(name, pts, faces, mat, smooth_shade=True, sway=None):
+def outward(pts, faces):
+    """Browsers cull back faces and Blender does not, so make closed shapes face out here."""
+    P = np.asarray(pts, dtype=np.float64); P = P - P.mean(0); tri = np.array([(f[0], f[i], f[i+1]) for f in faces for i in range(1, len(f) - 1)])
+    vol = np.einsum("ij,ij->i", P[tri[:, 0]], np.cross(P[tri[:, 1]], P[tri[:, 2]])).sum()
+    return [tuple(f)[::-1] for f in faces] if vol < 0 else faces
+
+def make(name, pts, faces, mat, smooth_shade=True, sway=None, closed=True):
+    if closed: faces = outward(pts, faces)
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, p)) for p in pts], [], faces); me.update()
     if smooth_shade: me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); me.materials.append(mat)

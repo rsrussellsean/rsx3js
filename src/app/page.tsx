@@ -10,7 +10,7 @@ export default function Home() {
       <WorkSection />
       <div id="black-transition"></div>
       <div className="scroll-container">
-        <About />
+        <div id="about"><About /></div>
         <Contact />
       </div>
     </>

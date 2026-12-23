@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Render loops write to Three.js objects every frame, outside React's render.
+    files: ["src/components/{intro,effects,avatar,dev}/**/*.tsx"],
+    rules: { "react-hooks/immutability": "off", "react-hooks/refs": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
