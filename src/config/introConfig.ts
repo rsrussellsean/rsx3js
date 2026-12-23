@@ -4,8 +4,8 @@ export const INTRO = {
   playbackSeconds: 7.5,
   /** Give up on loading after this long and show the site. */
   loadTimeoutMs: 12000,
-  /** Pause between the scene being ready and the film starting, while lightning strikes the full logo and the loading screen fades. */
-  openingHoldMs: 1150,
+  /** Pause between the scene being ready and the film starting, while the loading screen fades. */
+  openingHoldMs: 600,
   storageKey: "rsx-intro-seen",
   models: { avatar: "/models/rsx-avatar.glb", laptop: "/models/rsx-laptop.glb", throne: "/models/rsx-throne.glb", desk: "/models/rsx-desk.glb" },
 } as const;

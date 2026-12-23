@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createClock } from "@/animations/masterTimeline";
 import { FRAMES } from "@/config/storyboard";
-import { strikeLogo } from "./loadingBolts";
 import { INTRO } from "@/config/introConfig";
 import { ScrollTrigger } from "@/lib/gsap";
 import { Director, pickTier } from "./director";
@@ -77,10 +76,10 @@ function Film({ finish }: { finish: (seen: boolean) => void }) {
 
   useEffect(() => { if (ready) return; const id = setTimeout(() => end(false), INTRO.loadTimeoutMs); return () => clearTimeout(id); }, [ready, end]);
   useEffect(() => {
-    if (!ready || !parts) return; let begun = false, still = () => {}; const zap = setTimeout(() => { still = strikeLogo(1100); }, LOADING.ready.secs * 1000);
+    if (!ready || !parts) return; let begun = false;
     // Let the loading screen clear first, so his opening pose is seen.
     const id = setTimeout(() => { begun = true; if (!frozen.current) parts.tl.play(0).paused(document.hidden); }, INTRO.openingHoldMs);
-    const vis = () => { if (begun && !frozen.current) parts.tl.paused(document.hidden); }; document.addEventListener("visibilitychange", vis); return () => { clearTimeout(id); clearTimeout(zap); still(); document.removeEventListener("visibilitychange", vis); };
+    const vis = () => { if (begun && !frozen.current) parts.tl.paused(document.hidden); }; document.addEventListener("visibilitychange", vis); return () => { clearTimeout(id); document.removeEventListener("visibilitychange", vis); };
   }, [ready, parts]);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === "Escape") end(true); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [end]);
   const onReady = useCallback(() => { showLoad("ready"); setReady(true); }, []), onStage = useCallback((s: LoadStage) => showLoad(s), []);

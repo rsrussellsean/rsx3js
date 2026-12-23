@@ -31,9 +31,7 @@ export default function LoadingMark() {
   return (
     <div className="intro-veil" aria-hidden="true">
       {DUST.map((d, i) => <i key={i} className="intro-dust" style={{ left: `calc(50% + ${vh(d.X)})`, top: `calc(50% + ${vh(d.Y)})`, width: `max(2.4px, ${vh(d.size * 1.5)})`, animationDuration: `${d.secs.toFixed(1)}s`, animationDelay: `${d.delay.toFixed(1)}s`, "--x": vh(d.dx), "--y": vh(d.dy), "--a": d.light.toFixed(2) } as CSSProperties} />)}
-      <div className="intro-flash" />
       <div className="intro-mark">RSX<div className="intro-fill"><span>RSX</span></div></div>
-      <canvas className="intro-bolts" />
     </div>
   );
 }
