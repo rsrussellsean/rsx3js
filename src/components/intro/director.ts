@@ -17,6 +17,8 @@ export class Director {
   avatar: AvatarHandle | null = null;
   tuning = defaultTuning();
   fps = 0;
+  /** True once warm-up is over and the film is on screen. */
+  playing = false;
   readonly impactPoint = new Vector3(CATCH[0] + 0.34, CATCH[1] + 0.02, CATCH[2] + 0.02);
   /** Called after each rendered frame with the CSS transform for the page on the display. */
   onScreen: (css: string | null) => void = () => {};

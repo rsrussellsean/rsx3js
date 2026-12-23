@@ -8,12 +8,15 @@ import { screenFrame } from "@/animations/laptopTimeline";
 import { BEAT } from "@/config/storyboard";
 import { smooth, window4 } from "@/lib/curves";
 import type { Director } from "./director";
+import { ENV_SIZE } from "./prewarm";
 
 const HORIZON = "#061426", ZENITH = "#03070f";
 
 /** The mirror supplies the floor's shine. Without this the key light adds a flat grey sheen over it. */
 const matte = (m: Material | null) => {
   if (!m || m.userData.matte) return; m.userData.matte = true; const base = m.onBeforeCompile;
+  // drei adds this during its first compile, which would make three build the program a second time.
+  m.defines = { ...m.defines, USE_UV: "" };
   m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor *= .06; material.specularColorBlended *= .06; material.specularF90 *= .06;"); };
 };
 
@@ -33,7 +36,7 @@ export function Studio({ director }: { director: Director }) {
       {q.reflect ? <MeshReflectorMaterial resolution={q.reflect} ref={matte} mirror={0.88} mixBlur={6} mixStrength={3.2} blur={[260, 70]} roughness={1} depthScale={1.1} minDepthThreshold={0.2} maxDepthThreshold={1.3} color="#23406a" metalness={0} envMapIntensity={0} mixContrast={1} />
         : <meshStandardMaterial color="#04070e" roughness={0.5} metalness={0} envMapIntensity={0.25} />}
     </mesh>
-    <EnvMap frames={1} resolution={128} environmentIntensity={0.5}>
+    <EnvMap frames={1} resolution={ENV_SIZE} environmentIntensity={0.5}>
       <Lightformer form="rect" intensity={2.4} color="#ffffff" position={[-2, 5, 3]} scale={[5, 2.5, 1]} target={[0, 0, 0]} />
       <Lightformer form="rect" intensity={1.5} color="#5e95ee" position={[-6, 2, -4]} scale={[2, 6, 1]} target={[0, 1, 0]} />
       <Lightformer form="rect" intensity={1.5} color="#5e95ee" position={[6, 2, -4]} scale={[2, 6, 1]} target={[0, 1, 0]} />
@@ -53,7 +56,7 @@ const floorGlow = () => new ShaderMaterial({ transparent: true, depthWrite: fals
 /** Three-point lighting plus the lights the story switches on. */
 export function Lighting({ director }: { director: Director }) {
   const key = useRef<DirectionalLight>(null), fill = useRef<HemisphereLight>(null), rimA = useRef<DirectionalLight>(null), rimB = useRef<DirectionalLight>(null), spark = useRef<PointLight>(null), chair = useRef<PointLight>(null), screen = useRef<SpotLight>(null), wake = useRef<PointLight>(null);
-  const glow = useMemo(floorGlow, []);
+  const glow = useMemo(() => floorGlow(), []);
   const aim = useMemo(() => { const o = new Mesh(); return o; }, []);
   useFrame(() => {
     const s = director.state; if (!s) return; const { fx, scene } = s, t = scene.t, k = director.tuning;

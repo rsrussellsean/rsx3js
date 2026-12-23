@@ -8,6 +8,7 @@ import { screenMatrix } from "@/animations/transitionTimeline";
 import { smooth, window4 } from "@/lib/curves";
 import { COMPOSITE_FRAG, DOWN_FRAG, QUAD_VERT, UP_FRAG } from "@/shaders/composite";
 import type { Director } from "./director";
+import { startPrograms } from "./prewarm";
 
 const MIPS = 5, SHUTTER = 1 / 80;
 
@@ -23,19 +24,25 @@ export default function Pipeline({ director }: { director: Director }) {
     const downM = mat(DOWN_FRAG, { tSrc: { value: null }, uPx: { value: new Vector2() }, uFirst: { value: 0 } }), upM = mat(UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uPx: { value: new Vector2() }, uMix: { value: 0.8 } });
     const comp = mat(COMPOSITE_FRAG, { tScene: { value: main.texture }, tDepth: { value: main.depthTexture }, tBloom: { value: up[0].texture }, uInvVP: { value: new Matrix4() }, uPrevVP: { value: new Matrix4() }, uRes: { value: new Vector2(1, 1) }, uKeep: { value: new Vector3() }, uBloom: { value: 0 }, uBlur: { value: 0 }, uHoleGlow: { value: 1 }, uVignette: { value: 0.55 }, uFlash: { value: 0 }, uFlashAt: { value: new Vector2(0.5, 0.5) }, uTime: { value: 0 }, uGrade: { value: 1 } });
     const quad = new Mesh(new PlaneGeometry(2, 2), comp), qs = new Scene(); quad.frustumCulled = false; qs.add(quad);
-    return { main, down, up, downM, upM, comp, quad, qs, qc: new OrthographicCamera(-1, 1, 1, -1, 0, 1), cam: Object.assign(camera as PerspectiveCamera, { near: 0.05, far: 90 }), prev: new PerspectiveCamera(30, 1, 0.05, 90), px: new Vector2(), acc: { n: 0, sum: 0 } };
+    return { main, down, up, downM, upM, comp, quad, qs, qc: new OrthographicCamera(-1, 1, 1, -1, 0, 1), cam: Object.assign(camera as PerspectiveCamera, { near: 0.05, far: 90 }), prev: new PerspectiveCamera(30, 1, 0.05, 90), px: new Vector2(), acc: { n: 0, sum: 0, slow: 0 } };
   }, [director, camera]);
 
   useEffect(() => () => { p.main.depthTexture?.dispose(); [p.main, ...p.down, ...p.up].forEach((r) => r.dispose()); [p.downM, p.upM, p.comp].forEach((m) => m.dispose()); p.quad.geometry.dispose(); }, [p]);
 
   // Warm-up asks for this: compile against the real render target so the programs match.
-  useEffect(() => { director.compile = async () => { director.update(1.7); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; gl.setRenderTarget(p.main); const job = gl.compileAsync(scene, p.cam); gl.setRenderTarget(null); await job; }; }, [director, gl, scene, p]);
+  useEffect(() => { let free: (() => void) | null = null; director.compile = async () => { director.update(1.7); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; free?.(); free = startPrograms(gl, scene, p.cam, p.main, p.quad, [p.downM, p.upM], p.comp);
+    // Not compileAsync: it throws, and never resolves, if a material is replaced while it waits.
+    const programs = () => (gl.info.programs ?? []) as unknown as { isReady?: () => boolean }[], giveUp = performance.now() + 7000;
+    while (performance.now() < giveUp && !programs().every((x) => x.isReady?.() ?? true)) await new Promise((r) => setTimeout(r, 16));
+  }; return () => free?.(); }, [director, gl, scene, p]);
 
   // First in the frame: work out where everything is.
   useFrame((_, dt) => {
     const s = director.update(size.width / size.height); applyCamera(p.cam, s.scene.camera, size.width / size.height);
     if (s.avatar) { s.avatar.uniforms.uDissolve.value = s.fx.dissolve * director.tuning.dissolve; s.avatar.uniforms.uRimPower.value = director.tuning.rim * (1 + 0.8 * Math.min(s.fx.release + s.fx.impact, 1)); }
-    p.acc.sum += dt; if (++p.acc.n === 20) { director.fps = 20 / p.acc.sum; p.acc.n = 0; p.acc.sum = 0; if (process.env.NODE_ENV === "production" && director.fps < 40) director.soften(); }
+    // Warm-up frames and pauses are not playback, so they must not count against the frame rate.
+    if (!director.playing || dt > 0.25) { p.acc.n = 0; p.acc.sum = 0; return; }
+    p.acc.sum += dt; if (++p.acc.n === 20) { director.fps = 20 / p.acc.sum; p.acc.n = 0; p.acc.sum = 0; p.acc.slow = director.fps < 40 ? p.acc.slow + 1 : 0; if (process.env.NODE_ENV === "production" && p.acc.slow === 2) { p.acc.slow = 0; director.soften(); } }
   }, -2);
 
   // Last: draw it.

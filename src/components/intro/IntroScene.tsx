@@ -17,29 +17,25 @@ import Laptop from "./Laptop";
 import Pipeline from "./Pipeline";
 
 /** Slowest acceptable frame, in ms, before the film drops resolution. */
-const BUDGET = 15, MIN_DPR = 0.6;
+const BUDGET = 24, MIN_DPR = 0.6;
 const THRONE: [number, number] = [0, 1.82], DESK: [number, number] = [0, 0.68];
 
 /** Draw one frame of each look before the film starts, so no shader compiles mid-shot. */
 function Warmup({ director, onReady }: { director: Director; onReady: () => void }) {
-  const { advance, gl, setFrameloop } = useThree(), done = useRef(false);
+  const { advance, setFrameloop } = useThree(), done = useRef(false);
   useEffect(() => {
     if (done.current) return; done.current = true; let live = true; const start = director.clock.t;
     (async () => {
-      await director.compile();
+      performance.mark("rsx-scene"); await director.compile(); performance.mark("rsx-compiled");
       for (const t of [2.05, 2.4, 1.1, 3.95, 4.9, 6.6, DURATION, start]) { if (!live) return; director.clock.t = t; advance(performance.now() / 1000); await new Promise((r) => requestAnimationFrame(r)); }
-      // Time the heaviest shot on this device. Reading a pixel back waits for the GPU to really finish.
-      const ctx = gl.getContext(), px = new Uint8Array(4), cost = () => { const s = performance.now(); advance(s / 1000); ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px); return performance.now() - s; };
-      for (let tries = 0; tries < 4; tries++) {
-        director.clock.t = 2.4; cost(); const ms = Math.min(cost(), cost(), cost()); director.clock.t = start;
-        if (ms < BUDGET || !director.soften()) break;
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        if (!live) return;
-      }
-      director.clock.t = start; advance(performance.now() / 1000); if (live) { setFrameloop("always"); onReady(); }
+      performance.mark("rsx-warm");
+      // Play the heaviest shot unseen and count real frames. A blocking pixel read-back is no use here: it mostly times the queue behind other apps.
+      const pace = async () => { const d: number[] = []; director.clock.t = 4.9; let last = 0; for (let i = 0; i < 12; i++) { advance(performance.now() / 1000); const n = await new Promise<number>(requestAnimationFrame); if (i > 2) d.push(n - last); last = n; } return d.sort((a, b) => a - b)[d.length >> 1]; };
+      for (let tries = 0; tries < 4; tries++) { const ms = await pace(); if (!live) return; if (ms < BUDGET || !director.soften()) break; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+      director.clock.t = start; advance(performance.now() / 1000); if (live) { director.playing = true; setFrameloop("always"); onReady(); }
     })();
     return () => { live = false; done.current = false; };
-  }, [director, advance, gl, setFrameloop, onReady]);
+  }, [director, advance, setFrameloop, onReady]);
   return null;
 }
 
