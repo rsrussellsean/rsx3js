@@ -1,0 +1,55 @@
+# Decisions
+
+Settled choices, what is still needed, and what the build has taught us.
+
+## Decisions
+
+| Topic | Decision | Source |
+|---|---|---|
+| Motion | Every section has its own signature animations, and each transition is a set piece | Russell |
+| Art method | Everything live in Three.js, no generated images, no ElevenLabs. RSXClips is the model for building sets | Russell, 2026-12-23 |
+| Quality | Good enough to win on Awwwards | Russell, 2026-12-23 |
+| Blender | No new work. Reuse the existing avatar, desk, chair and laptop files | Russell |
+| Working method | Three.js code only, no Blender | Russell, 2026-12-27 |
+| Order | Contact (pixel art) built before the other worlds are finished | Russell, 2026-12-27 |
+| Intro film | Removed. It stays in git history | Brief |
+| Home | Avatar and workstation in the centre, thin lines and labels around | Russell |
+| About | 3D drawn as full-colour anime: kimono, katana, sunset village (replaces black ink) | Russell, 2026-12-23 |
+| Projects | Cobalt oil-painted museum; six gold frames; the avatar paints the café that leads to Contact | Russell, 2026-12-23 |
+| Featured projects | Likhenyo, CalVision, Kat & Perry, Sereno, Gym Trainer, AI Chatbot | Russell, 2026-12-23 |
+| Hatchit Solutions | Left out | Russell, 2026-12-23 |
+| EzSign | Left out until Russell sends screenshots. Its address is a company sign-in page, so never link it | Russell |
+| Contact | Pixel-art café on a snowy night (replaces the sunset room) | Russell, 2026-12-23 |
+| Painted avatar | Painted from scratch as clean line art with layered colour, not filtered 3D | Russell asked for a redo |
+| Resume | Copy without phone number or home area | Russell |
+| Outfit | Changes per world: bomber, kimono, painter's clothes, hoodie with glasses and headphones | Russell, 2026-12-23 |
+| Project pages | `/works/*` pages become overlays, so there are exactly four sections | Claude's call, from the brief |
+| Contact form | Kept, sent with EmailJS, on the café menu board | Russell, 2026-12-23 |
+| Instagram / Facebook | Left out; only professional links stay | **Claude's call: please check** |
+
+## Needed from Russell
+
+Nothing blocks steps 2–4.
+
+- Resume PDF without phone number, and location shortened to "Cebu City"
+- For each featured project: the problem in a sentence, his own part, and its status. Until then only resume wording is used
+- Any signed-in screenshots of Likhenyo and CalVision. Public pages can be captured from the live sites
+- Later: EzSign screenshots he is allowed to publish; Sakura Haven and RSXClips details
+
+## Learned while building
+
+- **Look test (2026-12-23).** The earlier ink, paint and pixel styles run live from the one avatar. See `/look-test` in development.
+- **Ink needs only the recorded facts pass** (`src/styles3d/gbuffer.ts`), not lighting, so it is the cheapest style.
+- **Shader loops must use `textureLod`.** Otherwise Windows drivers unroll them and compile slowly.
+- **Drawing the avatar twice in one frame** kept the previous world's pose, because three tracks updated skeletons by a frame number that only moves partway through `render()`. Call `newPose(gl)` (`src/styles3d/screen.ts`) after each re-pose.
+- **Startup:** all four worlds together compile about 25 shader programs one after another, roughly 18 s on the dev machine. The real site must compile Home first, in parallel (`prewarm.ts`), and the others while idle.
+- **Run `typecheck` after `build`, not beside it.** The build rewrites Next's route types and the check fails halfway through.
+- **The zip's text had wrong facts** (Likhenyo as an engineering marketplace, SwissPKI, a different Accenture title). `tests/journey.test.ts` now guards these.
+- **Likhenyo's page shows figures** such as "50k+ freelancers". They are kept out of the screenshots and text.
+- **Costumes are cloth grids** (`src/components/avatar/cloth.ts`) re-laid from the joints at each drawing. No bone weights or Blender, and sleeves hang with gravity.
+- **The sword leads the hand.** Its position is set first and the wrist is worked out from it, so the fist stays on the hilt.
+- **Sharpness decides the anime speed:** on an RX 570 at 1440 x 810, 19 ms a frame at 1.5 times size, 12 at 1.25, 6 at 1. `src/styles3d/pace.ts` caps drawing at 60 a second and lowers sharpness only if the computer falls behind. Without the cap a 120 Hz screen stalled for 50 ms at a time.
+- **The ink style is no longer shown** in `/look-test`. Its files stay until the step 7 clean-up.
+- **The café is redrawn ten times a second** and the last picture is shown again in between, so a large scene costs little.
+- **The café camera never moves or tilts.** The picture is shifted instead (`setViewOffset`), so uprights stay upright and pixels do not crawl. Street pieces are placed by where they appear in the picture (`stage` in `street.ts`).
+- **Small light things vanish in pixel art** against a light background or below one art pixel (about 0.013 m at the bar). Check steam, logos and snow at full size.

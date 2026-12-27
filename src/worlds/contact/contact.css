@@ -1,0 +1,33 @@
+@font-face { font-family: Silk; src: url(/worlds/silkscreen.ttf); font-display: swap; }
+.cafe { position: absolute; inset: 0; font-family: Silk, monospace; color: #fff1d6; }
+.cafe .spot { position: absolute; background: none; border: 0; cursor: pointer; }
+.cafe :focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+
+/* Everything on the board is sized from the board, so it always fits the one in the picture. */
+.cafe .menu { position: absolute; container-type: size; }
+.cafe .menu { display: grid; grid-template: auto auto 1fr auto auto auto auto / 1fr 1fr; }
+.cafe .menu > * { --u: 1cqmin; margin: 0 calc(4.5 * var(--u)); }
+.cafe h2 { grid-column: 1 / -1; margin-top: calc(3.6 * var(--u)); font: 400 calc(8.6 * var(--u))/1 Silk, monospace; color: #ffd98a; text-align: center; }
+.cafe label { display: flex; flex-direction: column; gap: calc(.8 * var(--u)); margin-top: calc(2.6 * var(--u)); font-size: calc(4 * var(--u)); line-height: 1.1; color: #a3c1ee; min-width: 0; }
+.cafe label + label:not(.wide) { margin-left: 0; }
+.cafe .wide { grid-column: 1 / -1; }
+.cafe input, .cafe textarea { width: 100%; min-height: 0; border: 0; border-bottom: 2px solid #6f94d8; border-radius: 0; background: #0e1228; color: #fffaea; font: 400 calc(4.3 * var(--u))/1.25 ui-monospace, Consolas, monospace; padding: calc(1.5 * var(--u)) calc(1.8 * var(--u)); }
+.cafe textarea { flex: 1; resize: none; }
+.cafe input:focus, .cafe textarea:focus { outline: 2px solid #ffd98a; outline-offset: 0; border-color: transparent; }
+.cafe .go { grid-column: 1 / -1; margin-top: calc(3 * var(--u)); padding: calc(2.2 * var(--u)); border: 0; background: #ffb347; color: #241318; font: 400 calc(5.2 * var(--u))/1 Silk, monospace; box-shadow: inset 0 -3px #b86f3f, inset 0 3px #ffd98a; cursor: pointer; }
+.cafe .go:hover { background: #ffd98a; }
+.cafe .go:active { box-shadow: inset 0 3px #b86f3f; }
+.cafe .go:disabled { opacity: .7; cursor: default; }
+.cafe .note { grid-column: 1 / -1; font: 400 calc(3.7 * var(--u))/1.25 ui-monospace, Consolas, monospace; color: #ffd98a; text-align: center; }
+.cafe .note:not(:empty) { margin-top: calc(1.8 * var(--u)); }
+.cafe a { color: #fff1d6; text-underline-offset: .2em; }
+.cafe .direct { grid-column: 1 / -1; margin-top: calc(2.6 * var(--u)); display: flex; justify-content: space-between; align-items: center; gap: calc(2 * var(--u)); font: 400 calc(4 * var(--u))/1.2 ui-monospace, Consolas, monospace; }
+.cafe .direct button { border: 1px solid #6f94d8; background: none; color: #d3e4fa; font: inherit; padding: calc(.8 * var(--u)) calc(2 * var(--u)); cursor: pointer; }
+.cafe .links { grid-column: 1 / -1; margin-top: calc(1.6 * var(--u)); margin-bottom: calc(3 * var(--u)); display: flex; gap: calc(5 * var(--u)); font-size: calc(4 * var(--u)); }
+
+.cafe .says { position: absolute; margin: 0; transform: translate(-100%, 0) scale(.9); padding: .7em .9em; background: #fffaea; color: #241318; font-size: clamp(13px, 1.15vw, 22px); line-height: 1.2; box-shadow: 4px 0 #241318, -4px 0 #241318, 0 4px #241318, 0 -4px #241318; opacity: 0; pointer-events: none; }
+.cafe .says::after { content: ""; position: absolute; right: -12px; bottom: 25%; width: 12px; height: 8px; background: #fffaea; box-shadow: 0 4px #241318, 0 -4px #241318; }
+.cafe .says.on { opacity: 1; transform: translate(-100%, 0); transition: opacity .1s steps(2), transform .2s steps(3); }
+
+.cafe .below { left: 4vw; right: 4vw; bottom: 3vh; height: min(52vh, 460px); background: #1b1f38; box-shadow: 0 0 0 3px #2c171b, 0 0 0 9px #a5623a, 0 0 0 12px #5c2f2a; }
+@media (prefers-reduced-motion: reduce) { .cafe .says.on { transition: none; } }

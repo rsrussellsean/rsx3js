@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Render loops write to Three.js objects every frame, outside React's render.
-    files: ["src/components/{intro,effects,avatar,dev}/**/*.tsx"],
+    files: ["src/components/{intro,effects,avatar,dev}/**/*.tsx", "src/app/look-test/**/*.tsx", "src/worlds/**/*.tsx"],
     rules: { "react-hooks/immutability": "off", "react-hooks/refs": "off" },
   },
   // Override default ignores of eslint-config-next.

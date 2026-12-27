@@ -19,7 +19,8 @@ import { namedPose, type PoseName } from "./poses";
 import { Rig, type Pose } from "./rig";
 
 export const AVATAR_URL = "/models/rsx-avatar.glb";
-export interface AvatarHandle { rig: Rig; uniforms: DressUniforms; group: Group }
+/** `show` poses him at once, for callers that draw him several times a frame. */
+export interface AvatarHandle { rig: Rig; uniforms: DressUniforms; group: Group; show: (p: Pose) => void }
 
 interface Props {
   pose?: PoseName; expression?: ExpressionName;
@@ -33,7 +34,7 @@ function materials(source: Record<string, Material>, u: DressUniforms): Record<s
   const std = (color: string, roughness: number, o: Partial<{ grain: number; scale: number; rim: number; sheen: number; metalness: number; still: boolean }> = {}) =>
     dress(new MeshPhysicalMaterial({ color, roughness, metalness: o.metalness ?? 0, sheen: o.sheen ?? 0.01, sheenRoughness: 0.55, sheenColor: new Color("#8a93a8") }), u, { grain: o.grain, grainScale: o.scale, rim: o.rim, still: o.still });
   const eye = source.Eye as MeshStandardMaterial;
-  return {
+  const set: Record<string, Material> = {
     Skin: dress(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new Color("#ffb59a") }), u, { grain: 0.035, grainScale: 60, rim: 0.55, skin: true }),
     // Styled hair: it follows the head exactly and never sways on its own.
     Hair: std("#1d191b", 0.66, { rim: 0.42, sheen: 0, still: true }),
@@ -43,6 +44,9 @@ function materials(source: Record<string, Material>, u: DressUniforms): Record<s
     Shirt: std("#dedad8", 0.85, { grain: 0.1, scale: 150, rim: 0.3 }), Pants: std("#111216", 0.84, { grain: 0.15, scale: 140, rim: 0.4, sheen: 0.04 }),
     Shoe: std("#0f1013", 0.5, { grain: 0.04, scale: 70, rim: 0.9 }), Sole: std("#090a0c", 0.68, { rim: 0.8 }), Zip: std("#5c5f68", 0.32, { metalness: 1, rim: 0.4 }),
   };
+  // Drawn styles recognise surfaces by name.
+  for (const [name, m] of Object.entries(set)) m.name = name;
+  return set;
 }
 
 export default function RsxAvatar({ pose = "idle", expression, driver, onReady, ...place }: Props) {
@@ -55,19 +59,23 @@ export default function RsxAvatar({ pose = "idle", expression, driver, onReady, 
       if (m.morphTargetInfluences) mouths.push(m);
       if (["Eye", "Lash", "Lip"].includes(name) || /^Lid/.test(m.name)) face.push(m);
     });
-    return { scene, uniforms, set, mouths, face, rig: new Rig(scene) };
+    const rig = new Rig(scene);
+    const show = (p: Pose) => {
+      rig.apply(p); uniforms.uSway.value.set(...p.sway);
+      // While a camera passes through from behind, eyes and lids would show inside the head.
+      for (const m of face) m.visible = uniforms.uDissolve.value < 0.02;
+      for (const m of mouths) m.morphTargetInfluences![0] = p.face.smirk;
+    };
+    return { scene, uniforms, set, rig, show };
   }, [gltf]);
 
-  useEffect(() => { if (group.current) onReady?.({ rig: built.rig, uniforms: built.uniforms, group: group.current }); }, [built, onReady]);
+  useEffect(() => { if (group.current) onReady?.({ rig: built.rig, uniforms: built.uniforms, group: group.current, show: built.show }); }, [built, onReady]);
   useEffect(() => () => { Object.values(built.set).forEach((m) => m.dispose()); }, [built]);
 
   useFrame(({ clock }) => {
     let p = driver ? driver() : namedPose(pose, clock.elapsedTime); if (!p) return;
     if (!driver && expression) p = { ...p, face: { ...mixFace(p.face, EXPRESSIONS[expression], 1), blink: p.face.blink, yaw: p.face.yaw } };
-    built.rig.apply(p); built.uniforms.uSway.value.set(...p.sway);
-    // While a camera passes through from behind, eyes and lids would show inside the head.
-    for (const m of built.face) m.visible = built.uniforms.uDissolve.value < 0.02;
-    for (const m of built.mouths) m.morphTargetInfluences![0] = p.face.smirk;
+    built.show(p);
   }, -1);
 
   return <group ref={group} {...place}><primitive object={built.scene} /></group>;

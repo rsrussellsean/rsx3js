@@ -1,0 +1,76 @@
+# Design
+
+One scroll through four worlds with the same 3D avatar in each. From Russell's master workflow, 2026-12-23. It replaces the earlier ink, sunset-room design.
+
+**Goal:** good enough to win on Awwwards, which scores design 40%, usability 30%, creativity 20% and content 10%. One memorable moment per world, finished properly, beats many small effects.
+
+```
+HOME 3D workstation → into the laptop → ABOUT colour anime → katana slash → PROJECTS oil-painted museum → into the canvas → CONTACT snowy pixel café → through the laptop → HOME
+```
+
+**Always on screen:** RSX logo top left, the four links in the centre, résumé top right, progress line below; social links bottom left, scroll hint bottom centre, sound bottom right. Each world restyles these but never moves them. Every section is one click away with no animation to sit through.
+
+## Home: the developer (stylised 3D)
+
+- Dark workstation, blue rim light, fine grid and dust. Name split either side of him; role left, Cebu and local time right.
+- Already typing when the page opens. Eyes follow the cursor. Drag sideways to turn 360°, up and down to tilt. Click: he looks up and smirks. Double-click: view resets. Idle: back to typing.
+- **Into the laptop:** 0–20% text fades, 20–40% he stops typing, 40–65% camera swings to his shoulder, 65–85% the screen shows the live anime world, 85–100% camera enters.
+
+## About: the swordsman (3D drawn as full-colour anime)
+
+- Midnight-blue kimono with gold wave embroidery, katana held across the front. Mountain village at sunset: torii, lanterns, mist, pines, falling maple leaves. Hair stays fixed to his head; sleeves, leaves and clouds move.
+- White speech bubbles with black lettering are the only monochrome part. They are real text.
+- Scenes: introduction; education, with the setting shifting to an academy; three jobs; four skill groups around him, with more on hover; final words, hand on the hilt.
+- **At the cut,** two ink, paper and red drawings with lines rushing in (skipped with reduced motion).
+- **The slash:** eyes sharpen, sword drawn, golden glint, one diagonal cut, the picture breaks into uneven pieces, gold and blue paint underneath, pieces fall away into the museum.
+
+## Projects: the artist (animated oil painting)
+
+- Cobalt walls in thick swirling strokes, warm spotlights, gold frames, wooden floor, bench, sunflowers. He sits lower right and paints: strokes, dips the brush, studies the canvas, glances at the featured frame.
+- Six frames in order: Likhenyo, CalVision, Kat & Perry, Sereno, Gym Trainer, AI Chatbot. Scrolling brings the next one forward under a brighter light while the others stay on the wall.
+- Clicking brings the frame itself to the camera with screenshots, description, technologies and links inside. Closing returns it to the wall.
+- **The canvas comes alive:** frames settle, he finishes, the camera nears the easel, strokes turn into pixels, snow starts moving inside the picture, the camera enters.
+
+## Contact: the dreamer (16-bit pixel art)
+
+- A café on a snowy night, wide enough to see the whole room: big window, lit street, amber lamps, plants, shelves, coffee steam. Black hoodie, glasses, headphones, laptop.
+- The hanging menu board holds the working form, email, copy button and links.
+- Typing in the form makes him type. Hovering a button makes the small chibi cursor raise its hand. Click him: he waves. Click the coffee: more steam. Idle: he watches the snow.
+- **Sent:** a pixel envelope flies to his laptop and he says "Thanks for stopping by!" **Failed:** retry and direct email, with the message kept.
+- **Back to Home:** he stops typing, the laptop shows RSX, the camera approaches, black, then blue light brings the workstation back.
+
+## Look
+
+| | Home | About | Projects | Contact |
+|---|---|---|---|---|
+| Main | `#05070B` | `#191831` | `#153D83` | `#21213F` |
+| Accent | `#398BFF` | `#E84B45` | `#F6C453` | `#FFB347` |
+| Display type now | Space Grotesk | Reggae One | Georgia | Silkscreen |
+| Avatar drawings a second | smooth | about 12 | about 12 | about 10 |
+| Sound | keyboard, electronic hum | Japanese instruments, wind | piano, brush | lo-fi, café, snow |
+
+- Type is reviewed in steps 2 and 3 as part of the quality bar.
+- Motion tied to scrolling runs backwards exactly. Reactions last under a second and never block a click. Nothing moves behind text being read.
+- Sound is off until asked for.
+
+## What strong 3D sites do
+
+Seen live on 2026-12-23: Ronin161, Messenger, Igloo Inc, Bushido Alpha. Lando Norris and Bruno Simon could not be captured.
+
+- Bold flat shading, coloured shadows and one strong silhouette beat small detail.
+- Few colours a screen, with one accent. Shadows are blue or violet, never grey.
+- Very large type crossing the character, with small plain text beside it.
+- Fast change, then a long hold.
+
+## References
+
+The zip's four pictures are the target mood for each world. They are references and stand-ins only, never the final scene. Sites and articles studied, ideas only:
+
+| Source | What we take |
+|---|---|
+| [Ronin161](https://tympanus.net/codrops/2024/02/20/case-study-ronin161s-portfolio-2024/) | Two flat tones, coloured shadows, slightly rough shadow edge, blended page pictures |
+| [Igloo Inc](https://www.awwwards.com/igloo-inc-case-study.html) | Measure speed from the start; vary repeated objects |
+| [Aurel's Grand Theater](https://tympanus.net/codrops/2025/05/20/behind-the-curtain-building-aurels-grand-theater-from-design-to-code/) | Deliberate camera easing; 3D objects that are also real buttons |
+| [Joseph Santamaria](https://tympanus.net/codrops/?p=114641) | Free scrolling with rests only at key moments; muffle music while a project is open |
+| [Susurrus](https://tympanus.net/codrops/2026/04/24/susurrus-crafting-a-cozy-watercolor-world-with-three-js-and-shaders/) | Paint filter as a single pass |
+| RSXClips Matcha lessons | Modelled sets, held poses, a glance before a head turn, planted feet |
