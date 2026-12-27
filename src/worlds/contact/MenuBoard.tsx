@@ -1,16 +1,18 @@
 "use client";
-/** The café's menu board as a real form, laid over the board in the picture, plus his reply and the two things you can click. */
-import { useState, type CSSProperties, type FormEvent } from "react";
+/** The café's live HTML: the form laid over the board in the picture, his replies, the things you can click, and the button and drag that show the whole café as a box. */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react";
 import { EMAIL, GITHUB, LINKEDIN } from "@/content/profile";
 import type { Letter } from "@/lib/mail";
 import type { Act, Layout, Spot } from "./ContactWorld";
 import "./contact.css";
 
 type Status = "" | "sending" | "sent" | "failed" | "empty";
+/** What the board can ask of the camera. */
+export interface View { look: (box: boolean) => void; turnBy: (degrees: number) => void; glide: (perSecond: number) => void }
 const over = (s: Spot): CSSProperties => ({ left: `${s.x * 100}%`, top: `${s.y * 100}%`, width: `${s.w * 100}%`, height: `${s.h * 100}%` });
 
-export default function MenuBoard({ layout, act, send }: { layout: Layout; act: (a: Act) => void; send: (l: Letter) => Promise<void> }) {
-  const [status, set] = useState<Status>(""), [copied, copy] = useState("Copy"), [hi, greet] = useState(0);
+export default function MenuBoard({ layout, act, send, view, box, setBox }: { layout: Layout; act: (a: Act) => void; send: (l: Letter) => Promise<void>; view: View; box: boolean; setBox: (on: boolean) => void }) {
+  const [status, set] = useState<Status>(""), [copied, copy] = useState("Copy"), [hi, greet] = useState(0), [veil, cover] = useState(false), [held, hold] = useState(false), root = useRef<HTMLDivElement>(null), drag = useRef({ id: -1, x: 0, from: 0, at: 0, speed: 0, on: false });
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (status === "sending") return;
     const form = e.currentTarget, f = new FormData(form), read = (k: string) => String(f.get(k) ?? "").trim(), letter = { name: read("name"), email: read("email"), message: read("message") };
@@ -19,13 +21,31 @@ export default function MenuBoard({ layout, act, send }: { layout: Layout; act: 
   }
   const wave = () => { act("wave"); greet((n) => n + 1); setTimeout(() => greet((n) => n - 1), 2300); };
   const copyEmail = async () => { try { await navigator.clipboard.writeText(EMAIL); copy("Copied!"); setTimeout(() => copy("Copy"), 2500); } catch { copy("Select it"); } };
-  const says = status === "sent" ? "Thanks for stopping by!" : hi > 0 ? "Hi there!" : "";
+  const go = useCallback((on: boolean) => {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { setBox(on); view.look(on); return; }
+    cover(true); setTimeout(() => { setBox(on); view.look(on); setTimeout(() => cover(false), 80); }, 180); // reduced motion: a short fade, no flight
+  }, [setBox, view]);
+  useEffect(() => {
+    if (!box) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") go(false); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); view.turnBy(e.key === "ArrowLeft" ? 4 : -4); } };
+    addEventListener("keydown", key); return () => removeEventListener("keydown", key);
+  }, [box, go, view]);
+
+  // Sideways drags turn the box. A press only becomes a drag after a few pixels, so clicks on him still land.
+  const down = (e: PointerEvent) => { if (box && e.isPrimary && e.button === 0) { drag.current = { id: e.pointerId, x: e.clientX, from: e.clientX, at: e.timeStamp, speed: 0, on: false }; view.glide(0); } };
+  const move = (e: PointerEvent) => {
+    const d = drag.current; if (d.id !== e.pointerId) return; if (!d.on) { if (Math.abs(e.clientX - d.from) < 6) return; d.on = true; hold(true); root.current?.setPointerCapture(e.pointerId); }
+    const degrees = (-(e.clientX - d.x) * 110) / innerWidth, dt = Math.max(1, e.timeStamp - d.at) / 1000; view.turnBy(degrees); d.speed = d.speed * 0.6 + (degrees / dt) * 0.4; d.x = e.clientX; d.at = e.timeStamp;
+  };
+  const up = (e: PointerEvent) => { const d = drag.current; if (d.id !== e.pointerId) return; d.id = -1; if (d.on) { hold(false); if (e.timeStamp - d.at < 80) view.glide(d.speed); } };
+
+  const says = status === "sent" ? "Thanks for stopping by!" : hi > 0 ? "Hi there!" : "", below = !layout.board;
   return (
-    <div className="cafe">
+    <div ref={root} className={`cafe ${box ? "box" : ""} ${held ? "held" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <button type="button" className="spot" style={over(layout.him)} aria-label="Wave to Russell" onClick={wave} />
       <button type="button" className="spot" style={over(layout.cup)} aria-label="Warm up the coffee" onClick={() => act("steam")} />
-      <p className={`says ${says ? "on" : ""}`} style={{ left: `${(layout.him.x + layout.him.w * 0.12) * 100}%`, top: `${layout.him.y * 100}%` }} aria-live="polite">{says}</p>
-      <form className={`menu ${layout.board ? "" : "below"}`} style={layout.board ? over(layout.board) : undefined} onSubmit={submit} onInput={() => { act("type"); if (status && status !== "sending") set(""); }}>
+      {box && layout.board && <button type="button" className="spot" style={over(layout.board)} aria-label="Back to the contact form" onClick={() => go(false)} />}
+      <p className={`says ${says && !held ? "on" : ""}`} style={{ left: `${(layout.him.x + layout.him.w * 0.12) * 100}%`, top: `${layout.him.y * 100}%` }} aria-live="polite">{says}</p>
+      <form className={`menu ${below ? "below" : ""}`} inert={box} style={below ? undefined : over(layout.board!)} onSubmit={submit} onInput={() => { act("type"); if (status && status !== "sending") set(""); }}>
         <h2>Get in touch</h2>
         <label>Name<input required name="name" autoComplete="name" maxLength={90} /></label>
         <label>Email<input required type="email" name="email" autoComplete="email" maxLength={200} /></label>
@@ -35,6 +55,8 @@ export default function MenuBoard({ layout, act, send }: { layout: Layout; act: 
         <div className="direct"><a href={`mailto:${EMAIL}`}>{EMAIL}</a><button type="button" onClick={copyEmail}>{copied}</button></div>
         <div className="links"><a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a><a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a></div>
       </form>
+      <div className="zoom"><button type="button" onClick={() => go(!box)}>{box ? "Back to the table" : "See the whole café"}</button>{box && <p>Drag to turn</p>}</div>
+      <div className={`veil ${veil ? "on" : ""}`} aria-hidden="true" />
     </div>
   );
 }

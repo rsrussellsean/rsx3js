@@ -33,7 +33,8 @@ HOME 3D workstation → into the laptop → ABOUT colour anime → katana slash 
 
 ## Contact: the dreamer (16-bit pixel art)
 
-- A café on a snowy night, wide enough to see the whole room: big window, lit street, amber lamps, plants, shelves, coffee steam. Black hoodie, glasses, headphones, laptop.
+- A corner café on a snowy night. **Close-up (default):** tall window wall left, him at a small table turned towards the visitor, coffee counter in the middle, the big board with the form on the right. Black hoodie, glasses, headphones, laptop.
+- **Box view:** a button pulls the camera back to show the whole room as an open box on a snowy garden base, still pixel art. Drag, swipe or arrow keys turn it 34° each way; the button, Esc or a click on the board returns. The form hides but keeps its text.
 - The hanging menu board holds the working form, email, copy button and links.
 - Typing in the form makes him type. Hovering a button makes the small chibi cursor raise its hand. Click him: he waves. Click the coffee: more steam. Idle: he watches the snow.
 - **Sent:** a pixel envelope flies to his laptop and he says "Thanks for stopping by!" **Failed:** retry and direct email, with the message kept.

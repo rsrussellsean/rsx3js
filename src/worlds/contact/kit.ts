@@ -1,5 +1,6 @@
 /** Building blocks for the café: coloured solids, small hand-drawn prints, and leaves. Everything is modelled and lit; prints only add grain. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Object3D, Quaternion, RepeatWrapping, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type Texture } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Object3D, Quaternion, RepeatWrapping, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type Material, type Texture } from "three";
 
 export type At = readonly [number, number, number];
 /** The same "random" number every time for the same inputs. */
@@ -79,15 +80,29 @@ export class Kit {
   }
   /** Call once, when every leaf is placed. */
   finish() {
+    if (!this.leaves.length && !this.berries.length) { this.merge(); return this.group; }
     const g = new BufferGeometry(); // a folded diamond: two tones from one light
     g.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 0, -0.42, 0.42, 0.1, 0, 1, -0.04, 0, 0.45, -0.06, 0.42, 0.42, 0.1]), 3)); g.setIndex([0, 3, 1, 1, 3, 2, 0, 4, 3, 3, 4, 2]);
     const flat = g.toNonIndexed(); flat.computeVertexNormals(); const mat = new MeshStandardMaterial({ roughness: 0.75, side: DoubleSide }), mesh = new InstancedMesh(flat, mat, this.leaves.length);
     this.leaves.forEach(({ m, c }, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     if (this.berries.length) { const b = new InstancedMesh(new SphereGeometry(1, 8, 6), this.paint("#d0342f", { rough: 0.4 }), this.berries.length); this.berries.forEach((m, i) => b.setMatrixAt(i, m)); b.frustumCulled = false; this.group.add(b); }
-    return this.group;
+    this.merge(); return this.group;
+  }
+  /** Everything still that shares a paint becomes one mesh: the same picture in far fewer draws. */
+  private merge() {
+    const lots = new Map<string, { paint: Material; cast: boolean; receive: boolean; parts: BufferGeometry[] }>(), gone: Mesh[] = []; this.group.updateMatrixWorld(true);
+    this.group.traverse((o) => {
+      const m = o as Mesh; if (!m.isMesh || (m as InstancedMesh).isInstancedMesh || m.userData.unlined) return; gone.push(m);
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); if (!g.getAttribute("uv")) g.setAttribute("uv", new BufferAttribute(new Float32Array(g.getAttribute("position").count * 2), 2));
+      const add = (paint: Material, part: BufferGeometry) => { const key = `${paint.uuid}${m.castShadow}${m.receiveShadow}`; let lot = lots.get(key); if (!lot) lots.set(key, (lot = { paint, cast: m.castShadow, receive: m.receiveShadow, parts: [] })); lot.parts.push(part); };
+      if (!Array.isArray(m.material)) { add(m.material, g); return; }
+      for (const { start, count, materialIndex } of m.geometry.groups) { const part = new BufferGeometry(); for (const n of ["position", "normal", "uv"]) { const a = g.getAttribute(n); part.setAttribute(n, new BufferAttribute((a.array as Float32Array).slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize)); } add(m.material[materialIndex ?? 0], part); }
+    });
+    for (const m of gone) { m.removeFromParent(); m.geometry.dispose(); }
+    for (const { paint, cast, receive, parts } of lots.values()) { for (const p of parts) { p.clearGroups(); for (const n of Object.keys(p.attributes)) if (!["position", "normal", "uv"].includes(n)) p.deleteAttribute(n); } const m = new Mesh(mergeGeometries(parts), paint); m.castShadow = cast; m.receiveShadow = receive; this.group.add(m); for (const p of parts) p.dispose(); }
   }
 }
 export const GREENS = ["#2f6b3c", "#4b8f42", "#7fb548", "#24553a"];
 
 /** Snow, steam and sparks: flat squares with no outline or shading. */
-export function flecks(count: number, size: number, color: string) { const m = new InstancedMesh(new BoxGeometry(size, size, 0.001), new MeshBasicMaterial({ color }), count); m.userData.unlined = true; m.frustumCulled = false; return m; }
+export function flecks(count: number, size: number, color: string) { const m = new InstancedMesh(new BoxGeometry(size, size, size), new MeshBasicMaterial({ color }), count); m.userData.unlined = true; m.frustumCulled = false; return m; }
