@@ -1,0 +1,18 @@
+@font-face { font-family: Reggae; src: url(/worlds/reggaeone.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Space; src: url(/worlds/spacegrotesk.ttf); font-display: swap; }
+.bubble { position: absolute; left: 4.2vw; top: 5vh; width: clamp(290px, 27vw, 520px); padding: clamp(20px, 2.1vw, 40px) clamp(44px, 4.1vw, 76px) clamp(26px, 2.5vw, 46px) clamp(26px, 2.5vw, 46px); color: #17122b; transform-origin: 98% 58%; transform: scale(.2) rotate(8deg); opacity: 0; transition: transform .16s ease-in, opacity .12s; }
+.bubble.on { opacity: 1; transform: rotate(-2deg); transition: transform .42s cubic-bezier(.2, 1.7, .4, 1), opacity .08s; }
+.bubble svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; }
+.bubble .above { display: none; }
+.bubble .paper { fill: #fffdf8; stroke: #17122b; stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.bubble .shade { fill: #17122b; transform: translate(7px, 9px); }
+.bubble h1 { margin: 0 0 .32em; font: 400 clamp(25px, 2.45vw, 46px)/1.02 Reggae, sans-serif; letter-spacing: -.015em; text-wrap: balance; }
+.bubble p { margin: .3em 0 0; font: 500 clamp(14px, 1.06vw, 20px)/1.36 Space, sans-serif; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .3s; text-wrap: pretty; }
+.bubble.on p { opacity: 1; transform: none; }
+@media (max-aspect-ratio: 4/5) {
+  .bubble { left: 5vw; right: 5vw; top: auto; bottom: 5vh; width: auto; padding: 30px 28px 26px; transform-origin: 60% 0; }
+  .bubble.on { transform: rotate(-1deg); }
+  .bubble .side { display: none; }
+  .bubble .above { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .bubble, .bubble.on, .bubble p { transition: opacity .2s; } }
