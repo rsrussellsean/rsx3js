@@ -35,7 +35,7 @@ const between = (stops: number[]) => (v: number) => { const f = v * (stops.lengt
 
 export class Cat {
   readonly group = new Group(); readonly brain = new Roamer(); private at = 0;
-  private inner = new Group(); private head = new Group(); private open = new Group(); private shut = new Group(); private paws: Mesh[];
+  private inner = new Group(); private head = new Group(); private open = new Group(); private shut = new Group(); private ears: Group[] = []; private paws: Mesh[];
   private body = new Limb(34, 28, between([0.004, 0.1, 0.13, 0.132, 0.126, 0.118, 0.108, 0.09, 0.06]), (v, down) => v > 0.12 && down > mix(0.62, 0.15, ease(v, 0.5, 0.9)));
   private tail = new Limb(20, 10, between([0.042, 0.04, 0.041, 0.043, 0.012]), () => false);
   private legs = [0, 1, 2, 3].map((i) => new Limb(14, 12, between(i < 2 ? [0.054, 0.05, 0.044, 0.042] : [0.085, 0.076, 0.048, 0.042]), (v) => v > (i < 2 ? 0.74 : 0.8)));
@@ -50,7 +50,8 @@ export class Cat {
     skull.setAttribute("color", new BufferAttribute(tint, 3)); skull.computeVertexNormals(); put(this.head, skull, coat(), [0, 0, 0]);
     const fur = plain("#403d3c"), pink = plain(PINK), ink = plain("#0b0a0e"), shine = plain("#fffaf0"), block = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
     for (const s of [-1, 1]) {
-      put(this.head, new ConeGeometry(0.062, 0.13, 18), fur, [s * 0.104, 0.15, 0], [1, 1, 0.55], [0, 0, -s * 0.16]); put(this.head, new ConeGeometry(0.036, 0.082, 14), pink, [s * 0.103, 0.142, 0.022], [1, 1, 0.4], [0, 0, -s * 0.16]);
+      const ear = new Group(); ear.position.set(s * 0.104, 0.085, 0); this.head.add(ear); this.ears.push(ear);
+      put(ear, new ConeGeometry(0.062, 0.13, 18), fur, [0, 0.065, 0], [1, 1, 0.55], [0, 0, -s * 0.16]); put(ear, new ConeGeometry(0.036, 0.082, 14), pink, [-s * 0.001, 0.057, 0.022], [1, 1, 0.4], [0, 0, -s * 0.16]);
       // Plain dark eyes with one glint each
       put(this.open, block(0.043, 0.054, 0.014), ink, [s * 0.075, 0.002, 0.112]); put(this.open, block(0.017, 0.018, 0.006), shine, [s * 0.066, 0.018, 0.121]);
       put(this.shut, block(0.05, 0.013, 0.012), ink, [s * 0.075, -0.012, 0.113]);
@@ -65,9 +66,15 @@ export class Cat {
   live(t: number) { this.at = Math.max(this.at, t - 120); while (t - this.at > 1e-4) { const dt = Math.min(0.1, t - this.at); this.brain.step(dt); this.at += dt; } }
   /** Let time pass without it noticing, for visitors who want no movement. */
   rest(t: number) { this.at = t; }
+  /** The top of its fur in the café, from the crown of its head (0) to its back (1). */
+  top(along: number) {
+    this.group.updateWorldMatrix(true, true); const at = (m: Vector3, up: number) => { const p = this.inner.localToWorld(m.clone()); p.y += up; return p; };
+    return at(this.head.position, 0.16).lerp(at(this.back, 0.12), along);
+  }
+  private back = new Vector3();
   update(t: number) {
     const { x, y, z, turn, lean, pose: p } = this.brain, v = (a: At, add: At = [0, 0, 0]) => new Vector3((a[0] + add[0]) * PLUMP[0], (a[1] + add[1]) * PLUMP[1], (a[2] + add[2]) * PLUMP[2]), hip = v(p.hip), mid = v(p.mid), chest = v(p.chest), head = v(p.head); head.y = Math.max(head.y + NECK, 0.18); head.z += 0.015;
-    this.group.position.set(x, y, z); this.group.rotation.y = turn;
+    this.back.copy(mid).lerp(hip, 0.35); this.group.position.set(x, y, z); this.group.rotation.y = turn;
     // Carried, it swings from the scruff of its neck.
     this.inner.rotation.z = p.more[1] * RAD + lean; this.inner.position.set(Math.sin(lean) * GRIP, p.more[2] + (1 - Math.cos(lean)) * GRIP, 0);
     const back = hip.clone().sub(mid).setLength(0.09).add(hip); this.body.bend([back, hip, mid, chest, chest.clone().lerp(head, 0.62)]);
@@ -77,6 +84,7 @@ export class Cat {
       this.legs[i].bend([top, knee, foot]); this.paws[i].position.copy(foot).add(new Vector3(0, 0, 0.018));
     });
     this.head.position.copy(head); this.head.rotation.set(p.look[0] * RAD, p.look[1] * RAD, p.look[2] * RAD, "YXZ");
-    const closed = p.more[0] > 0.5 || t % 3.9 > 3.75; this.open.visible = !closed; this.shut.visible = closed;
+    const closed = p.more[0] > 0.5 || t % 3.9 > 3.75; this.open.visible = !closed; this.shut.visible = closed; this.open.scale.y = p.more[0] > 0.2 ? 0.5 : 1; // heavy eyes
+    this.ears.forEach((e, i) => { const c = (t + i * 3.1) % 7.3, flick = c < 0.4 ? Math.sin((c / 0.4) * Math.PI * 2) : 0; e.rotation.z = (i ? -1 : 1) * 0.35 * flick; });
   }
 }

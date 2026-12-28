@@ -38,7 +38,7 @@ let piece = 0;
 export class Kit {
   /** `plain`: colours are used as given, with darker sides and lighter tops. For the street, which the room's lamps must not touch. */
   constructor(private plain = false) {}
-  readonly group = new Group();
+  group = new Group();
   private paints = new Map<string, MeshStandardMaterial>(); private leaves: { m: Matrix4; c: Color }[] = []; private berries: Matrix4[] = [];
   paint(color: string, { map, glow = 0, rough = 0.85, metal = 0 }: Tone = {}) {
     const key = [color, map?.uuid, glow, rough, metal].join(); let m = this.paints.get(key); if (!m && this.plain) { m = new MeshBasicMaterial({ color, map: map ?? null }) as unknown as MeshStandardMaterial; this.paints.set(key, m); }
@@ -80,6 +80,11 @@ export class Kit {
       const a = (i / count) * Math.PI * 2 * 2.6, lift = 0.25 + rnd(i, seed) * 1.0, d = new Vector3(Math.cos(a), lift, Math.sin(a) * 0.7).normalize(), out = r * (0.35 + rnd(i, seed + 1) * 0.65);
       this.leaf(new Vector3(x, y, z).addScaledVector(d, out), d.clone().add(new Vector3(0, -0.15, 0.15)), size * (0.75 + rnd(i, seed + 2) * 0.5), GREENS[Math.floor(rnd(i, seed + 3) * 3.99)]);
     }
+  }
+  /** Build something that will move: it keeps its own shapes, and turns about `at`. The caller adds it to the room. */
+  part(at: At, build: () => void) {
+    const { group, leaves, berries } = this, whole = new Group(), pivot = new Group(); this.group = new Group(); this.leaves = []; this.berries = []; build(); const made = this.finish();
+    this.group = group; this.leaves = leaves; this.berries = berries; made.position.set(-at[0], -at[1], -at[2]); pivot.add(made); whole.position.set(...at); whole.add(pivot); return { whole, pivot };
   }
   /** Call once, when every leaf is placed. */
   finish() {

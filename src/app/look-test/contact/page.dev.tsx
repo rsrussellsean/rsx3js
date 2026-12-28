@@ -28,11 +28,11 @@ function Shot({ avatar, wires, place }: { avatar: React.RefObject<AvatarHandle |
 
 export default function ContactShot() {
   const avatar = useRef<AvatarHandle | null>(null), wires = useRef<Wires>({ acts: [], world: null }), [on, set] = useState(false), [layout, place] = useState<Layout | null>(null), [box, setBox] = useState(false), act = useCallback((a: Act) => { wires.current.acts.push(a); }, []);
-  const view = useMemo<View>(() => ({ look: (b) => wires.current.world?.look(b), turnBy: (d) => wires.current.world?.turnBy(d), glide: (s) => wires.current.world?.glide(s), carry: (x, y) => wires.current.world?.carry(x, y), letGo: () => wires.current.world?.letGo(), pet: () => wires.current.world?.petCat(), follow: (f) => { if (wires.current.world) wires.current.world.onCat = f; } }), []);
+  const view = useMemo<View>(() => ({ look: (b) => wires.current.world?.look(b), turnBy: (d) => wires.current.world?.turnBy(d), glide: (s) => wires.current.world?.glide(s), carry: (x, y) => wires.current.world?.carry(x, y), letGo: () => wires.current.world?.letGo(), pet: () => wires.current.world?.petCat(), follow: (f) => { if (wires.current.world) wires.current.world.onCat = f; }, listen: (f) => { if (wires.current.world) wires.current.world.onHear = f; }, nudged: (f) => { if (wires.current.world) wires.current.world.onNudge = f; } }), []);
   useEffect(() => { const f = requestAnimationFrame(() => { set(true); setBox(new URLSearchParams(location.search).get("view") === "box"); }); return () => cancelAnimationFrame(f); }, []);
   return (
     <main style={{ position: "fixed", inset: 0, background: "#0a1238" }}>
-      {on && <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: false }}><Suspense fallback={null}><RsxAvatar driver={() => null} onReady={(h) => { avatar.current = h; }} /><Shot avatar={avatar} wires={wires} place={place} /></Suspense></Canvas>}
+      {on && <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: false, alpha: true }} style={{ pointerEvents: "none" }}><Suspense fallback={null}><RsxAvatar driver={() => null} onReady={(h) => { avatar.current = h; }} /><Shot avatar={avatar} wires={wires} place={place} /></Suspense></Canvas>}
       {layout && <MenuBoard layout={layout} act={act} view={view} box={box} setBox={setBox} send={async () => { await new Promise((r) => setTimeout(r, 700)); if (new URLSearchParams(location.search).has("fail")) throw new Error("test"); }} />}
     </main>
   );

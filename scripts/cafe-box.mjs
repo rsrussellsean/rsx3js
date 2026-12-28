@@ -7,7 +7,7 @@ const pace = (p, ms) => p.evaluate((ms) => new Promise((done) => { const s = [];
 
 const p = await open([1440, 810]); const before = await p.evaluate(() => JSON.stringify([window.shot.world.camera.matrixWorld.elements, window.shot.world.camera.projectionMatrix.elements]));
 await p.getByLabel("Message").fill("Half written");
-const flight = pace(p, 1400); await out(p); console.log("flying  ", await flight); await p.waitForTimeout(400); ok("button zooms out", (await at(p)).zoom === 1);
+const flight = pace(p, 1400); await out(p); console.log("flying  ", await flight); await p.waitForFunction(() => window.shot.world.zoom === 1, null, { timeout: 6000 }).catch(() => {}); /* a busy computer flies slower */ await p.waitForTimeout(400); ok("button zooms out", (await at(p)).zoom === 1);
 ok("form cannot be reached", await p.evaluate(() => { const m = document.querySelector(".menu textarea"); m.focus(); return document.activeElement !== m && getComputedStyle(document.querySelector(".menu")).visibility === "hidden"; }));
 console.log("resting ", await pace(p, 1000));
 const drag = async (from, to, steps) => { await p.mouse.move(from, 250); await p.mouse.down(); for (let i = 1; i <= steps; i++) { await p.mouse.move(from + ((to - from) * i) / steps, 250); await p.waitForTimeout(12); } await p.mouse.up(); };

@@ -21,7 +21,7 @@ export const CAFE = [
 ];
 const SHRINK = /* glsl */ `
   ${READ}
-  uniform sampler2D tColor; uniform vec3 uPalette[COLORS]; uniform vec2 uPx; uniform float uExposure, uDither, uRich, uKeep, uReach;
+  uniform sampler2D tColor; uniform vec3 uPalette[COLORS]; uniform vec2 uPx; uniform float uExposure, uDither, uRich, uKeep, uReach, uOpen;
   vec3 seen(vec3 c) { return clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); }
   void main() {
     vec2 cell = floor(vUv * uRes), mid = (cell + .5) / uRes, e = 1. / uRes; vec3 c = vec3(0.);
@@ -35,9 +35,11 @@ const SHRINK = /* glsl */ `
     // Eyes stay two clean tones; anything subtler is lost at this size.
     if (kind > 2.5 && kind < 3.5) { float l = dot(texture2D(tAlbedo, mid).rgb, vec3(.3, .59, .11)); c = l > .55 ? vec3(1., .965, .86) : vec3(.05, .04, .08); }
     // Sprites are drawn in their own colours with one shadow tone and a dark line where a nearer part overlaps, never matched to the palette.
-    if (kind > 6.5 && partAt(mid) == 1.) {
+    if (kind > 6.5 && partAt(mid) > .5) {
       vec3 own = textureLod(tAlbedo, mid, 0.).rgb; float lit = dot(c, vec3(.3, .59, .11)) / max(.05, dot(own, vec3(.3, .59, .11))), line = 0.;
       for (int i = 0; i < 4; i++) { vec2 p = mid + (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * e; line = max(line, step(.5, abs(idAt(p) - id)) * step(depthAt(p) + .03, d)); }
+      // A window is left clear, for the live page behind the picture; whatever stands in front still covers it.
+      if (uOpen > .5 && partAt(mid) > 1.5) { float edge = max(line, rim); gl_FragColor = vec4(vec3(.1, .085, .09) * edge, edge); return; }
       gl_FragColor = vec4(mix(own * (lit < .62 ? vec3(.8, .77, .78) : vec3(1.)), vec3(.1, .085, .09), max(line, rim)), 1.); return;
     }
     vec2 b = mod(cell, 4.); float bayer = mod(b.x * 2. + b.y * 3. + floor(b.x / 2.) * 5. + floor(b.y / 2.) * 7. + b.x * b.y * 4., 16.) / 16. - .47;
@@ -45,7 +47,7 @@ const SHRINK = /* glsl */ `
     for (int i = 0; i < COLORS; i++) { vec3 q = uPalette[i] - c; float m = dot(q * q, vec3(.35, .5, .25)); if (m < near) { near = m; best = uPalette[i]; } }
     gl_FragColor = vec4(mix(best, uPalette[0], rim * step(d, uReach)), 1.);
   }`;
-const GROW = /* glsl */ `uniform sampler2D tSmall; void main() { gl_FragColor = vec4(texture2D(tSmall, vUv).rgb, 1.); }`;
+const GROW = /* glsl */ `uniform sampler2D tSmall; void main() { gl_FragColor = texture2D(tSmall, vUv); }`;
 
 export class PixelStyle implements Style {
   /** Picture height in art pixels. */
@@ -61,11 +63,13 @@ export class PixelStyle implements Style {
   reach = 14;
   /** Width of the lit picture for each art pixel: 3 is smoothest, 2 is quicker. */
   over = 3;
+  /** Leave windows clear, so the page behind the canvas shows through them. */
+  open = false;
   constructor(private colours: string[] = SUNSET) {}
   private lit = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
   private small = new WebGLRenderTarget(4, 4, { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
   private g = new GBuffer(); private read = readUniforms();
-  private shrink = pass({ ...this.read, tColor: { value: null }, uPx: { value: [0, 0] }, uExposure: { value: 1 }, uDither: { value: 0 }, uRich: { value: 1.2 }, uKeep: { value: 1 }, uReach: { value: 14 }, uPalette: { value: this.colours.map((h) => { const c = new Color().setStyle(h, LinearSRGBColorSpace); return new Vector3(c.r, c.g, c.b); }) } }, SHRINK, { COLORS: this.colours.length });
+  private shrink = pass({ ...this.read, tColor: { value: null }, uPx: { value: [0, 0] }, uExposure: { value: 1 }, uDither: { value: 0 }, uRich: { value: 1.2 }, uKeep: { value: 1 }, uReach: { value: 14 }, uOpen: { value: 0 }, uPalette: { value: this.colours.map((h) => { const c = new Color().setStyle(h, LinearSRGBColorSpace); return new Vector3(c.r, c.g, c.b); }) } }, SHRINK, { COLORS: this.colours.length });
   private grow = pass({ tSmall: { value: null } }, GROW);
 
   /** `fresh: false` shows the last drawing again without redrawing the scene. */
@@ -74,7 +78,7 @@ export class PixelStyle implements Style {
     if (!fresh && this.small.width === w && this.small.height === h) { drawTo(gl, this.grow, out); return; }
     fit(this.lit, w * this.over, h * this.over); fit(this.small, w, h);
     gl.setRenderTarget(this.lit); gl.clear(); gl.render(scene, camera); this.g.render(gl, scene, camera, w, h); feed(this.read, this.g, camera, w, h);
-    const u = this.shrink.uniforms; u.tColor.value = this.lit.texture; u.uPx.value = [1 / (w * 3), 1 / (h * 3)]; u.uExposure.value = this.exposure; u.uDither.value = this.dither; u.uRich.value = this.rich; u.uKeep.value = this.warmBlacks; u.uReach.value = this.reach; draw(gl, this.shrink, this.small);
+    const u = this.shrink.uniforms; u.tColor.value = this.lit.texture; u.uPx.value = [1 / (w * 3), 1 / (h * 3)]; u.uExposure.value = this.exposure; u.uDither.value = this.dither; u.uRich.value = this.rich; u.uKeep.value = this.warmBlacks; u.uReach.value = this.reach; u.uOpen.value = +this.open; draw(gl, this.shrink, this.small);
     this.grow.uniforms.tSmall.value = this.small.texture; drawTo(gl, this.grow, out);
   }
   dispose() { this.lit.dispose(); this.small.dispose(); this.g.dispose(); this.shrink.dispose(); this.grow.dispose(); }

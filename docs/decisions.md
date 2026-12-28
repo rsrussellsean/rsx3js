@@ -23,6 +23,8 @@ Settled choices, what is still needed, and what the build has taught us.
 | Contact views | Close-up by default, zoom-out button to a turnable box; box stays pixel art, on a snowy garden base | Russell, 2026-12-27 |
 | Café layout | Fireplace corner, piano, long counter (standing room behind it) and three guest tables, after his picture; the form frame hangs between fireplace and piano | Russell, 2026-12-27 |
 | Café furniture | One table size and one chair for everyone, him included; only the low table by the fire differs | Russell, 2026-12-28 |
+| Café layout | Guest tables stay right of the board; the aisle from the entrance to the board stays clear | Russell, 2026-12-28 |
+| Board writing | The live form lies behind the canvas and shows through the board (`kind: "window"`), so the cat, chairs and vines pass in front of it | Russell, 2026-12-28 |
 | Café cat | Kept in its own flat colours (`kind: "sprite"`), because the café palette turns black fur navy | Russell, 2026-12-28 |
 | Painted avatar | Painted from scratch as clean line art with layered colour, not filtered 3D | Russell asked for a redo |
 | Resume | Copy without phone number or home area | Russell |

@@ -7,8 +7,8 @@ import {
   Camera, Color, DepthTexture, DoubleSide, GLSL3, Mesh, NearestFilter, NoBlending, Object3D, PerspectiveCamera, Scene, ShaderMaterial, Texture, UnsignedIntType, WebGLRenderer, WebGLRenderTarget, type Material,
 } from "three";
 
-/** What a surface is, so each style can decide how to draw it. A sprite keeps its own flat colours; to styles that do not know it, it is metal of part 1. */
-export const KIND = { empty: 0, white: 1, skin: 2, eye: 3, black: 4, accent: 5, grey: 6, metal: 7, sprite: 15 } as const;
+/** What a surface is, so each style can decide how to draw it. A sprite keeps its own flat colours; to styles that do not know it, it is metal of part 1. A window is a sprite the page behind can show through. */
+export const KIND = { empty: 0, white: 1, skin: 2, eye: 3, black: 4, accent: 5, grey: 6, metal: 7, sprite: 15, window: 23 } as const;
 export type Kind = keyof typeof KIND;
 
 const BY_NAME: Record<string, Kind> = {
@@ -28,7 +28,7 @@ function recorder(source: Tagged): ShaderMaterial {
   const m = new ShaderMaterial({
     glslVersion: GLSL3, blending: NoBlending, side: source.side ?? DoubleSide, vertexColors: source.vertexColors,
     defines: { ...(source.map && { HAS_MAP: "" }), ...(source.userData.ids && { HAS_IDS: "" }) }, // `ids`: merged pieces carry their own number, so outlines between them stay
-    uniforms: { uColor: { value: source.color ?? new Color("#fff") }, uMap: { value: source.map ?? null }, uId: { value: id / 255 }, uKind: { value: (KIND[kind] + 8 * (kind === "sprite" ? 0 : partOf(source.name))) / 32 } },
+    uniforms: { uColor: { value: source.color ?? new Color("#fff") }, uMap: { value: source.map ?? null }, uId: { value: id / 255 }, uKind: { value: (KIND[kind] + 8 * (KIND[kind] > 7 ? 0 : partOf(source.name))) / 32 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <morphtarget_pars_vertex>

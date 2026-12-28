@@ -34,7 +34,7 @@ src/journey/        progress.ts, Stage.tsx, transitions.ts, quality.ts
 src/worlds/home/    Workstation, orbit.ts, camera.ts, Hud
 src/worlds/about/   Village, Bubbles, Slash
 src/worlds/projects/ Museum, Frames, Painter, ProjectDialog
-src/worlds/contact/ ContactWorld, room (shell, fireplace corner, his table), parlour (piano, counter, guest tables), garden, camera (close-up, box view and the blend), dreamer, kit, MenuBoard; cafeSound.ts to come
+src/worlds/contact/ ContactWorld, room (shell, fireplace corner, his table), parlour (piano, counter, guest tables), garden, camera (close-up, box view and the blend), dreamer, kit, MenuBoard, cafeSound (the music loop and when each effect plays), sounds/ (each effect as samples made in code)
 src/styles3d/       anime.ts, paint.ts, pixel.ts
 src/components/avatar/  kept, plus outfits.ts (kimono, painter, hoodie) and acts.ts
 

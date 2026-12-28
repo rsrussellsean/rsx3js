@@ -3,6 +3,8 @@ import { AdditiveBlending, DirectionalLight, ExtrudeGeometry, Group, HemisphereL
 import { ROOM } from "./camera";
 import { disc } from "./garden";
 import { buildParlour } from "./parlour";
+import { TABLES } from "./perches";
+import type { Moving } from "./replies";
 import { art, boards, flecks, GREENS, Kit, range, rnd, type At } from "./kit";
 
 /** Every table is one size: top height, width, depth. His seat, and the coffee you can click. */
@@ -38,6 +40,8 @@ export function buildRoom() {
   const mug = (x: number, y: number, z: number) => { kit.rod([x, y + 0.01, z], 0.085, 0.018, "#e8dcc8", undefined, 0.1); kit.rod([x, y + 0.07, z], 0.045, 0.1, "#fff6e4", { rough: 0.4 }, 0.06); kit.rod([x, y + 0.118, z], 0.05, 0.008, "#5a3020"); kit.ring([x + 0.068, y + 0.07, z], 0.028, 0.01, "#fff6e4"); };
   /** Blossoms or berries on thin stems in a small white vase. */
   const flowers = (x: number, y: number, z: number, tones: string[], s = 1, tall = 0.3) => { kit.rod([x, y + 0.07 * s, z], 0.05 * s, 0.14 * s, "#f1e4cf", { rough: 0.4 }, 0.035 * s); range(17).forEach((i) => { const a = i * 2.4, r = 0.16 * s * Math.sqrt((i + 0.5) / 17), top = new Vector3(x + Math.cos(a) * r, y + (tall - r * 0.5 + rnd(i, 51) * 0.05) * s, z + Math.sin(a) * r); if (i % 2) kit.bar(new Vector3(x, y + 0.12 * s, z), top, 0.007, "#5a7a3a"); kit.ball([top.x, top.y, top.z], (0.034 + rnd(i, 52) * 0.014) * s, tones[i % tones.length]); if (i % 4 === 0) kit.leaf(new Vector3(top.x, top.y - 0.07 * s, top.z), new Vector3(Math.cos(a), 0.2, Math.sin(a)), 0.09 * s, GREENS[i % 3]); }); };
+  /** The pieces that answer the cat. A posy is a table's flowers, free to wobble on their foot. */
+  const moving: Partial<Moving> & { flowers: Group[] } = { flowers: [] }, posy = (n: number, y: number, tones: string[], s = 1, tall = 0.3) => { const [x, z] = TABLES[n], { whole, pivot } = kit.part([x, y, z], () => flowers(x, y, z, tones, s, tall)); world.add(whole); moving.flowers[n] = pivot; };
   /** A brass lantern hung from the wall on a short arm. */
   const lantern = (x: number, y: number, z = 0.36) => { kit.box([x, y + 0.46, z / 2], [0.035, 0.035, z], IRON); kit.rod([x, y + 0.38, z], 0.01, 0.16, IRON); kit.cone([x, y + 0.26, z], 0.17, 0.13, "#a8702c", { rough: 0.5 }, 4).rotation.y = Math.PI / 4; lit(kit.box([x, y, z], [0.19, 0.36, 0.19], "#ffa63e", { glow: 1.1 })); lit(kit.box([x, y - 0.03, z], [0.1, 0.22, 0.194], "#fff1b8", { glow: 2 })); lit(kit.box([x, y - 0.03, z], [0.194, 0.22, 0.1], "#fff1b8", { glow: 2 })); for (const a of [-1, 1]) for (const b of [-1, 1]) lit(kit.box([x + a * 0.1, y, z + b * 0.1], [0.026, 0.38, 0.026], "#6a4420")); kit.box([x, y - 0.2, z], [0.25, 0.04, 0.25], "#a8702c", { rough: 0.5 }); halo(x, y, z, 1.15, 0.75, 0.2); };
   const ivy = (path: [number, number][], n: number, seed: number, spread: number, z = 0.08) => { for (let i = 0; i < n; i++) { const f = (i / n) * (path.length - 1), k = Math.floor(f), u = f - k, a = path[k], b = path[k + 1]; const x = a[0] + (b[0] - a[0]) * u + (rnd(i, seed) - 0.5) * spread, y = a[1] + (b[1] - a[1]) * u + (rnd(i, seed + 1) - 0.5) * spread, c = GREENS[Math.floor(rnd(i, seed + 2) * 3.99)], s = 0.125 + rnd(i, seed + 3) * 0.05, at = new Vector3(x, y, z + rnd(i, seed + 4) * 0.1), turn = (rnd(i, seed + 5) - 0.5) * 1.1; for (const q of [-0.85, 0, 0.85]) kit.leaf(at, new Vector3(Math.sin(turn + q), -Math.cos(turn + q), 0.22), q ? s * 0.8 : s, c); } };
@@ -66,7 +70,8 @@ export function buildRoom() {
   // ---- Leather sofa under the window, facing the rug
   { const z0 = 1.35, z1 = 3.45, mid = (z0 + z1) / 2, len = z1 - z0, dark = "#7e4e2c", hi = "#d99a58";
     kit.box([0.58, 0.2, mid], [0.84, 0.26, len], dark); for (const z of [z0 + 0.1, z1 - 0.1]) for (const x of [0.24, 0.94]) kit.box([x, 0.04, z], [0.07, 0.08, 0.07], IRON);
-    range(2).forEach((i) => { const z = z0 + 0.24 + (len - 0.48) * (0.25 + i * 0.5); kit.box([0.66, 0.4, z], [0.7, 0.18, (len - 0.52) / 2], LEATHER); kit.rod([1.0, 0.4, z], 0.09, (len - 0.52) / 2, LEATHER, undefined, 0.09, [Math.PI / 2, 0, 0]); kit.box([0.66, 0.495, z], [0.62, 0.012, (len - 0.6) / 2], hi); });
+    const seat = (i: number) => { const z = z0 + 0.24 + (len - 0.48) * (0.25 + i * 0.5); kit.box([0.66, 0.4, z], [0.7, 0.18, (len - 0.52) / 2], LEATHER); kit.rod([1.0, 0.4, z], 0.09, (len - 0.52) / 2, LEATHER, undefined, 0.09, [Math.PI / 2, 0, 0]); kit.box([0.66, 0.495, z], [0.62, 0.012, (len - 0.6) / 2], hi); };
+    seat(0); { const { whole, pivot } = kit.part([0, 0, 0], () => seat(1)); world.add(whole); moving.seat = pivot; } // the cat kneads this one
     kit.box([0.32, 0.62, mid], [0.24, 0.62, len - 0.1], LEATHER); kit.rod([0.32, 0.93, mid], 0.14, len - 0.06, LEATHER, undefined, 0.14, [Math.PI / 2, 0, 0]); range(5).forEach((i) => kit.box([0.445, 0.68, z0 + 0.42 + i * ((len - 0.84) / 4)], [0.014, 0.44, 0.025], dark));
     for (const z of [z0 + 0.11, z1 - 0.11]) { kit.box([0.6, 0.4, z], [0.84, 0.44, 0.2], LEATHER); kit.rod([0.6, 0.63, z], 0.13, 0.86, LEATHER, undefined, 0.13, [0, 0, Math.PI / 2]); kit.rod([1.035, 0.63, z], 0.1, 0.02, hi, undefined, 0.1, [0, 0, Math.PI / 2]); }
     kit.box([0.56, 0.68, 1.75], [0.13, 0.38, 0.38], "#8f2036", undefined, [0.1, 0, 0.3]); kit.box([0.6, 0.66, 2.12], [0.13, 0.34, 0.36], "#ecd9b8", undefined, [-0.15, 0, 0.32]);
@@ -82,7 +87,7 @@ export function buildRoom() {
   const legsAt = (x: number, z: number, w: number, d: number, h: number, c = WOOD, t = 0.07) => { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) kit.box([x + a * (w / 2 - t), h / 2, z + b * (d / 2 - t)], [t, h, t], c); };
   const square = (x: number, z: number, w: number, d: number, h: number) => { kit.box([x, h - 0.03, z], [w, 0.07, d], white, { map: oak, rough: 0.5 }); kit.box([x, h - 0.03, z + d / 2 + 0.005], [w + 0.01, 0.075, 0.015], EDGE); kit.box([x + w / 2 + 0.005, h - 0.03, z], [0.015, 0.075, d + 0.01], EDGE); kit.box([x, h - 0.1, z], [w - 0.14, 0.08, d - 0.14], WOOD); legsAt(x, z, w, d, h - 0.06); };
   const table = (x: number, z: number) => square(x, z, WIDE, DEEP, TABLE);
-  square(2.5, 2.45, 0.78, 1.3, 0.42); candle(2.45, 0.43, 2.75, 1.1); flowers(2.6, 0.43, 2.25, [BERRY, "#a8283a", "#e0524a"], 1, 0.34);
+  square(2.5, 2.45, 0.78, 1.3, 0.42); candle(2.45, 0.43, 2.75, 1.1); posy(3, 0.43, [BERRY, "#a8283a", "#e0524a"], 1, 0.34);
 
   // ---- Chairs all match: slatted backs and green seats
   const L = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
@@ -93,12 +98,12 @@ export function buildRoom() {
   mug(CUP[0] + 0.12, TABLE, CUP[2] + 0.16); candle(1.36, TABLE, sz + 0.22, 0.9);
 
   // ---- A table for guests
-  table(3.0, 7.2); chair(2.88, 6.55, 0.1); chair(3.83, 7.25, -Math.PI / 2 - 0.1); flowers(3.0, 0.63, 7.06, ["#fff1d6", "#ffffff", "#ffd98a"], 1, 0.3); book(2.86, 0.63, 7.4, 0.2, "#2c4594"); candle(3.23, 0.63, 7.35);
+  table(8.0, 3.3); chair(7.98, 2.58, 0.05); chair(8.03, 4.02, Math.PI - 0.05); posy(0, 0.63, ["#fff1d6", "#ffffff", "#ffd98a"], 1, 0.3); book(7.86, 0.63, 3.52, 0.2, "#2c4594"); candle(8.23, 0.63, 3.45);
 
   // ---- The board on the wall: oak frame round dark slate
   const { x: bx, y: by, z: bz, w: bw, h: bh } = BOARD; kit.box([bx, by, bz - 0.06], [bw - 0.1, bh - 0.1, 0.06], "#ffffff", { map: art(192, 220, (dot) => { dot(0, 0, 192, 220, "#16222e"); for (let i = 0; i < 90; i++) dot(rnd(i, 1) * 192, rnd(i, 2) * 220, 4 + rnd(i, 3) * 12, 1, "#1d2b38"); }) });
-  // The slate keeps its exact black under the lamps, so the cat can pass in front of it
-  const slate = new Mesh(new PlaneGeometry(bw - 0.1, bh - 0.1), new MeshStandardMaterial({ color: "#1b1c20", roughness: 1 })); slate.position.set(bx, by, bz - 0.022); slate.material.userData.kind = "sprite"; world.add(slate);
+  // The slate keeps its exact black under the lamps, and is a window: the live form lies behind the picture, so the cat and the chairs pass in front of the writing
+  const slate = new Mesh(new PlaneGeometry(bw - 0.1, bh - 0.1), new MeshStandardMaterial({ color: "#1b1c20", roughness: 1 })); slate.position.set(bx, by, bz - 0.022); slate.material.userData.kind = "window"; world.add(slate);
   for (const s of [-1, 1]) { kit.box([bx + s * (bw / 2 - 0.045), by, bz], [0.09, bh, 0.1], white, { map: wall && boards(OAK, 9, true, 6) }); kit.box([bx, by + s * (bh / 2 - 0.045), bz], [bw, 0.09, 0.1], white, { map: oak }); kit.box([bx + s * (bw / 2 - 0.095), by, bz + 0.04], [0.015, bh - 0.18, 0.03], "#6a422c"); kit.box([bx, by + s * (bh / 2 - 0.095), bz + 0.04], [bw - 0.18, 0.015, 0.03], "#6a422c"); }
   // What the board says once the live form has gone
   const chalk = art(96, 112, () => {}), sign = new Mesh(new PlaneGeometry(bw - 0.2, bh - 0.2), new MeshBasicMaterial({ map: chalk, transparent: true })); sign.position.set(bx, by, bz + 0.01); sign.userData.unlined = true; sign.visible = false; world.add(sign);
@@ -111,7 +116,7 @@ export function buildRoom() {
   lantern(0.42, 2.5); lantern(8.62, 2.75); lantern(10.6, 2.6);
   ivy([[0.1, 3.30], [1.6, 3.38], [3.2, 3.32], [5, 3.38], [6.2, 3.30]], 150, 1, 0.24, 0.26); ivy([[2.5, 3.28], [2.55, 2.68]], 16, 2, 0.2); ivy([[0.95, 3.28], [0.85, 2.68]], 14, 4, 0.2, 0.26); ivy([[5.4, 3.28], [5.42, 2.73]], 12, 5, 0.14); ivy([[7, 3.34], [9, 3.30], [W - 0.1, 3.34]], 92, 7, 0.24, 0.12); ivy([[W - 0.2, 3.28], [W - 0.25, 2.58]], 16, 8, 0.16);
 
-  const cups = buildParlour({ kit, world, oak, lit, halo, candle, mug, book, flowers, table, chair, picture });
+  const cups = buildParlour({ kit, world, oak, lit, halo, candle, mug, book, flowers, posy, moving, table, chair, picture });
 
   world.add(kit.finish());
 
@@ -126,5 +131,5 @@ export function buildRoom() {
   const vapour = flecks(cups.length * 10, 0.03, "#ffffff"), M = new Matrix4(); world.add(vapour);
   /** The guests' cups steam. The fire changes shape a few times a second and its light breathes with it. */
   const burn = (t: number) => { const f = Math.floor(t * 7) % 6; (fire.material as MeshBasicMaterial).map = flames[f]; hearth.intensity = 7 + Math.sin(f * 2.4) * 1.1; for (let i = 0; i < vapour.count; i++) { const [x, y, z] = cups[i % cups.length], k = (t * 0.3 + Math.floor(i / cups.length) / 10 + (i % cups.length) * 0.3) % 1, q = 0.6 + 0.5 * Math.sin(k * Math.PI); M.makeScale(q, q * 1.2, q).setPosition(x + Math.sin(k * 8 + i - t) * 0.022, y + k * 0.32, z); vapour.setMatrixAt(i, M); } vapour.instanceMatrix.needsUpdate = true; };
-  return { world, steam, halos, sign, burn, air };
+  return { world, steam, halos, sign, burn, air, moving: moving as Moving };
 }

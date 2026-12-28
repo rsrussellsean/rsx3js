@@ -5,8 +5,11 @@
 /* The cat can be held and carried, by mouse or finger. */
 .cafe .cat { transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; padding: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .cafe .cat.carried { cursor: grabbing; z-index: 2; }
-/* The writing fades while the cat is carried across the board. */
-.cafe .cat.carried ~ .menu:not(.below) { filter: opacity(.16); }
+/* The form lies behind the picture and shows through the board, so the cat passes in front of the writing. Under it, the slate. */
+.cafe::before { content: ""; position: absolute; inset: 0; z-index: -2; background: #1b1c20; }
+.cafe .menu:not(.below) { z-index: -1; }
+.cafe:not(.box) { pointer-events: none; }
+.cafe:not(.box) > :not(.menu, .says, .veil) { pointer-events: auto; }
 .cafe .menu { pointer-events: none; }
 .cafe .menu :is(input, textarea, button, a, label) { pointer-events: auto; }
 .cafe :focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
@@ -14,13 +17,26 @@
 /* The box view: drag anywhere sideways; up and down still scrolls the page. */
 .cafe.box { cursor: grab; touch-action: pan-y; user-select: none; }
 .cafe.held, .cafe.held .spot { cursor: grabbing; }
-.cafe .menu { transition: opacity .22s .95s, filter .15s; }
+.cafe .menu { transition: opacity .22s .95s; }
 .cafe.box .menu { opacity: 0; visibility: hidden; transition: opacity .14s, visibility 0s .14s; }
-.cafe .zoom { position: absolute; left: 51.5%; bottom: 6.5%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 10px; pointer-events: none; }
-.cafe .zoom button { pointer-events: auto; min-height: 44px; padding: .8em 1.1em; border: 0; background: #1b1f38; color: #ffd98a; font: 400 clamp(12px, .95vw, 18px)/1 Silk, monospace; box-shadow: 3px 0 #a5623a, -3px 0 #a5623a, 0 3px #a5623a, 0 -3px #a5623a; cursor: pointer; white-space: nowrap; }
-.cafe .zoom button:hover { background: #2c3a78; color: #fffaea; }
+/* In the close-up both buttons sit over the window: anywhere on the floor they would hide the cat. */
+.cafe .zoom { position: absolute; left: max(2.5%, 16px); top: max(4%, 16px); display: flex; flex-direction: column-reverse; align-items: center; gap: 10px; pointer-events: none; }
+.cafe .zoom button, .cafe .sound { pointer-events: auto; min-height: 44px; padding: .8em 1.1em; border: 0; background: #1b1f38; color: #ffd98a; font: 400 clamp(12px, .95vw, 18px)/1 Silk, monospace; box-shadow: 3px 0 #a5623a, -3px 0 #a5623a, 0 3px #a5623a, 0 -3px #a5623a; cursor: pointer; white-space: nowrap; }
+.cafe .zoom button:hover, .cafe .sound:hover { background: #2c3a78; color: #fffaea; }
 .cafe .zoom p { margin: 0; font-size: clamp(11px, .8vw, 15px); color: #a3c1ee; }
-.cafe.box .zoom { left: 4%; bottom: 6%; transform: none; }
+.cafe.box .zoom { left: 4%; top: auto; bottom: 6%; }
+/* Music and effects: each off until asked for. Three little bars dance while it plays. */
+.cafe.box .sounds { left: auto; right: 4%; top: auto; bottom: 6%; }
+.cafe .sounds { position: absolute; left: max(2.5%, 16px); top: calc(max(4%, 16px) + 58px); display: flex; gap: 14px; }
+.cafe .sound { display: flex; align-items: center; gap: 3px; }
+.cafe .sound i { width: 3px; height: 12px; background: currentColor; transform: scaleY(.25); transform-origin: bottom; }
+.cafe .sound span { margin-left: 6px; }
+.cafe .sound[aria-pressed="true"] i { animation: cafe-bars .8s steps(4) infinite alternate; }
+.cafe .sound[aria-pressed="true"] i:nth-child(2) { animation-duration: .55s; }
+.cafe .sound[aria-pressed="true"] i:nth-child(3) { animation-duration: .7s; }
+@keyframes cafe-bars { to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .cafe .sound[aria-pressed="true"] i { animation: none; transform: scaleY(.8); } }
+@media (max-aspect-ratio: 19/20) { .cafe .sound { font-size: 11px; } .cafe.box .sounds { left: auto; right: 4vw; top: max(4%, 24px); bottom: auto; } }
 @media (max-aspect-ratio: 19/20) { .cafe.box .zoom { left: 50%; bottom: max(8%, 40px); transform: translateX(-50%); } }
 .cafe .veil { position: absolute; inset: 0; background: #0a1238; opacity: 0; pointer-events: none; transition: opacity .16s; }
 .cafe .veil.on { opacity: 1; }
@@ -48,6 +64,9 @@
 /* The send button is the menu's ribbon: chalked in, with a pink edge like shaded lettering. */
 .cafe .go { grid-column: 1 / -1; justify-self: center; margin-top: calc(2.4 * var(--u)); padding: 0; border: 0; background: none; color: #1b1c20; font: 400 calc(6 * var(--u))/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; filter: drop-shadow(calc(.6 * var(--u)) calc(.6 * var(--u)) 0 var(--pink)); }
 .cafe .go span { display: block; padding: calc(2 * var(--u)) calc(9 * var(--u)); background: var(--chalk); clip-path: polygon(0 0, 100% 0, calc(100% - 4 * var(--u)) 50%, 100% 100%, 0 100%, calc(4 * var(--u)) 50%); }
+.cafe .go span { transition: background .3s; }
+.cafe .go[data-near] span { animation: cafe-glow 1.3s ease-in-out infinite alternate; }
+@keyframes cafe-glow { to { background: #ffc3da; } }
 .cafe .go:hover span { background: #ffd3e4; }
 .cafe .go:active { transform: translateY(2px); }
 .cafe .go:disabled { opacity: .7; cursor: default; }
@@ -57,6 +76,9 @@
 .cafe a:hover { color: #ffb3d0; }
 .cafe footer { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; margin-top: calc(1.8 * var(--u)); margin-bottom: calc(2.6 * var(--u)); }
 .cafe footer .art { height: calc(13.5 * var(--u)); }
+/* A little inward from the board's corners. */
+.cafe footer .art:first-child { transform: translateX(18%); }
+.cafe footer .art:last-child { transform: translateX(-18%); }
 .cafe .direct, .cafe .links { display: flex; justify-content: center; align-items: center; gap: calc(2.4 * var(--u)); font-size: calc(4.7 * var(--u)); line-height: 1.2; }
 .cafe .direct button { border: 1px solid var(--sage); border-radius: 40% 8% 45% 10% / 12% 45% 10% 40%; background: none; color: var(--chalk); font: inherit; font-size: .85em; padding: calc(.5 * var(--u)) calc(1.8 * var(--u)); cursor: pointer; }
 .cafe .links { margin-top: calc(1.2 * var(--u)); gap: calc(6 * var(--u)); letter-spacing: .12em; text-transform: uppercase; font-size: calc(4.3 * var(--u)); }
@@ -66,5 +88,5 @@
 .cafe .says.on { opacity: 1; transform: translate(-100%, 0); transition: opacity .1s steps(2), transform .2s steps(3); }
 
 .cafe .below { left: 4vw; right: 4vw; bottom: 3vh; height: min(52vh, 460px); background-color: #1b1c20; box-shadow: 0 0 0 3px #2c171b, 0 0 0 9px #a5623a, 0 0 0 12px #5c2f2a; }
-@media (max-aspect-ratio: 19/20) { .cafe:not(.box) .zoom { left: auto; right: 4vw; bottom: calc(3vh + min(52vh, 460px) + 24px); transform: none; } .cafe:not(.box) .zoom button { font-size: 11px; } }
+@media (max-aspect-ratio: 19/20) { .cafe:not(.box) .zoom button { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .cafe .menu, .cafe.box .menu { transition: none; } .cafe .says.on { transition: none; } }

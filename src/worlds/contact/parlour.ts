@@ -2,18 +2,20 @@
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Texture } from "three";
 import { ROOM } from "./camera";
 import { disc } from "./garden";
+import { RECORD } from "./perches";
+import type { Moving } from "./replies";
 import { art, range, rnd, type At, type Kit } from "./kit";
 
 /** What the room lends: its kit, its oak and the small things made there. */
 export interface Tools {
   kit: Kit; world: Group; oak: Texture; lit: (m: Mesh) => Mesh; halo: (x: number, y: number, z: number, size: number, o: number, front?: number) => void;
   candle: (x: number, y: number, z: number, s?: number) => void; mug: (x: number, y: number, z: number) => void; book: (x: number, y: number, z: number, turn: number, c: string, s?: number) => void;
-  flowers: (x: number, y: number, z: number, tones: string[], s?: number, tall?: number) => void; table: (x: number, z: number) => void; chair: (x: number, z: number, turn: number) => void; picture: (x: number, y: number, w: number, h: number, map: Texture) => void;
+  flowers: (x: number, y: number, z: number, tones: string[], s?: number, tall?: number) => void; posy: (n: number, y: number, tones: string[], s?: number, tall?: number) => void; moving: Partial<Moving>; table: (x: number, z: number) => void; chair: (x: number, z: number, turn: number) => void; picture: (x: number, y: number, w: number, h: number, map: Texture) => void;
 }
 const IRON = "#26222e", BRASS = "#e0a03c", EDGE = "#d09a5e", GREEN = "#3a7356", CREAM = "#fff1d6", RED = "#d0342f", white = "#ffffff";
 
 /** Returns where the guests' cups stand, so they can steam. */
-export function buildParlour({ kit, world, oak, lit, halo, candle, mug, book, flowers, table, chair, picture }: Tools): At[] {
+export function buildParlour({ kit, world, oak, lit, halo, candle, mug, book, flowers, posy, moving, table, chair, picture }: Tools): At[] {
   const { d: D, h: H } = ROOM;
 
   // ---- Upright piano and its bench
@@ -26,8 +28,12 @@ export function buildParlour({ kit, world, oak, lit, halo, candle, mug, book, fl
 
   // ---- Record player on its cabinet
   { const x = 8.2; kit.box([x, 0.36, 0.36], [0.84, 0.64, 0.56], "#8c5638"); kit.box([x, 0.7, 0.36], [0.92, 0.05, 0.64], white, { map: oak }); for (const s of [-1, 1]) { kit.box([x + s * 0.2, 0.36, 0.645], [0.36, 0.5, 0.02], "#a5683e"); kit.box([x + s * 0.2, 0.36, 0.658], [0.26, 0.4, 0.012], "#7a4e34"); kit.ball([x + s * 0.05, 0.38, 0.675], 0.02, BRASS); kit.box([x + s * 0.36, 0.03, 0.56], [0.07, 0.06, 0.07], IRON); }
-    kit.box([x, 0.78, 0.37], [0.6, 0.11, 0.48], "#5a3224"); kit.box([x, 0.84, 0.37], [0.56, 0.015, 0.44], "#3c2a2c"); kit.rod([x - 0.05, 0.857, 0.37], 0.2, 0.02, "#1a1622", undefined, undefined, undefined, 28); kit.ring([x - 0.05, 0.868, 0.37], 0.14, 0.004, "#5a5468", [Math.PI / 2, 0, 0]); kit.rod([x - 0.05, 0.87, 0.37], 0.07, 0.012, RED); kit.bar(new Vector3(x + 0.23, 0.9, 0.22), new Vector3(x + 0.08, 0.885, 0.46), 0.012, "#d3dbe8"); kit.rod([x + 0.23, 0.88, 0.22], 0.03, 0.07, "#8fa3c4");
-    const lid = new Group(); lid.position.set(x, 0.85, 0.14); lid.rotation.x = -0.35; kit.group.add(lid); for (const s of [-1, 1]) { kit.box([s * 0.29, 0.22, 0], [0.025, 0.44, 0.04], "#8a5638", undefined, undefined, lid); kit.box([0, 0.22 + s * 0.21, 0], [0.6, 0.025, 0.04], "#8a5638", undefined, undefined, lid); } kit.box([0, 0.22, -0.01], [0.56, 0.4, 0.01], "#8c90a6", undefined, undefined, lid); kit.box([-0.12, 0.24, 0], [0.06, 0.34, 0.006], "#b9c0d4", undefined, [0, 0, -0.5], lid); }
+    const r = x + 0.05;
+    kit.box([r, 0.78, 0.37], [0.6, 0.11, 0.48], "#5a3224"); kit.box([r, 0.84, 0.37], [0.56, 0.015, 0.44], "#3c2a2c"); 
+    // The record turns, so it is its own piece, with a pale mark and two glints to show it
+    { const { x: c, z } = RECORD, { whole, pivot } = kit.part([c, 0.857, z], () => { kit.rod([c, 0.857, z], 0.2, 0.02, "#1a1622", undefined, undefined, undefined, 28); kit.ring([c, 0.868, z], 0.14, 0.004, "#5a5468", [Math.PI / 2, 0, 0]); kit.rod([c, 0.87, z], 0.07, 0.012, RED); kit.box([c + 0.035, 0.878, z], [0.05, 0.006, 0.03], CREAM); for (const s of [-1, 1]) kit.box([c, 0.869, z + s * 0.135], [0.035, 0.004, 0.1], "#8a86a0"); }); world.add(whole); moving.record = pivot; }
+    kit.bar(new Vector3(r + 0.23, 0.9, 0.22), new Vector3(r + 0.08, 0.885, 0.46), 0.012, "#d3dbe8"); kit.rod([r + 0.23, 0.88, 0.22], 0.03, 0.07, "#8fa3c4");
+    const lid = new Group(); lid.position.set(r, 0.85, 0.14); lid.rotation.x = -0.35; kit.group.add(lid); for (const s of [-1, 1]) { kit.box([s * 0.29, 0.22, 0], [0.025, 0.44, 0.04], "#8a5638", undefined, undefined, lid); kit.box([0, 0.22 + s * 0.21, 0], [0.6, 0.025, 0.04], "#8a5638", undefined, undefined, lid); } kit.box([0, 0.22, -0.01], [0.56, 0.4, 0.01], "#8c90a6", undefined, undefined, lid); kit.box([-0.12, 0.24, 0], [0.06, 0.34, 0.006], "#b9c0d4", undefined, [0, 0, -0.5], lid); }
 
   // ---- Pressed-flower pictures
   const bloom = (w: number, h: number, seed: number) => art(w, h, (dot) => { dot(0, 0, w, h, "#f1dfba"); dot(2, 2, w - 4, h - 4, "#fff1d6"); const m = Math.floor(w / 2); range(h - 14).forEach((i) => dot(m + Math.round(Math.sin(i * 0.12 + seed) * 1.5), 9 + i, 1, 1, "#2f6644")); range(Math.floor((h - 22) / 5)).forEach((i) => { const s = i % 2 ? 1 : -1, y = 18 + i * 5; range(6).forEach((k) => dot(m + s * (k + 1) - (s < 0 ? 1 : 0), y - k * 0.7, 2, 2, k % 2 ? "#4b8f42" : "#2f6b3c")); }); const head = (x: number, y: number, r: number) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r + 1) dot(x + a, y + b, 1, 1, (a + b * 2 + 20) % 3 ? "#d0342f" : "#8f2036"); dot(x, y - 1, 1, 1, "#ffd98a"); }; head(m, 10, 4); if (h > 50) { head(m - 7, 20, 3); head(m + 7, 25, 3); } });
@@ -38,8 +44,8 @@ export function buildParlour({ kit, world, oak, lit, halo, candle, mug, book, fl
 
   // ---- Guest tables
   const cups: At[] = [], coffee = (x: number, y: number, z: number) => { mug(x, y, z); cups.push([x, y + 0.13, z]); };
-  table(6.35, 4.05); chair(6.3, 3.32, 0.06); chair(6.42, 4.8, Math.PI - 0.08); chair(5.42, 4.0, Math.PI / 2); chair(7.28, 4.1, -Math.PI / 2); flowers(6.35, 0.63, 3.85, [white, "#fff1d6", "#ffd98a"], 1.15, 0.36); book(6.05, 0.63, 4.25, 0.3, "#8f2036"); book(6.04, 0.7, 4.24, 0.12, "#2c4594", 0.9); candle(6.42, 0.63, 4.3); coffee(6.7, 0.63, 4.1);
-  table(7.6, 6.5); chair(6.68, 6.45, Math.PI / 2 + 0.05); chair(8.52, 6.55, -Math.PI / 2 + 0.05); candle(7.6, 0.63, 6.62); flowers(7.6, 0.63, 6.32, ["#fff1d6", "#f2b8c0"], 0.9, 0.36); coffee(7.3, 0.63, 6.55); coffee(7.9, 0.63, 6.55);
+  table(6.0, 3.3); chair(5.98, 2.58, 0.05); chair(6.03, 4.02, Math.PI - 0.05); posy(1, 0.63, [white, "#fff1d6", "#ffd98a"], 1.15, 0.36); book(5.7, 0.63, 3.5, 0.3, "#8f2036"); book(5.69, 0.7, 3.49, 0.12, "#2c4594", 0.9); candle(6.07, 0.63, 3.55); coffee(6.35, 0.63, 3.35);
+  table(7.0, 6.1); chair(6.98, 5.38, 0.05); chair(7.03, 6.82, Math.PI - 0.05); candle(7.0, 0.63, 6.22); posy(2, 0.63, ["#fff1d6", "#f2b8c0"], 0.9, 0.36); coffee(6.7, 0.63, 6.15); coffee(7.3, 0.63, 6.15);
 
   // ---- Counter: gold-lined green doors on both sides under a long oak top
   const cx = 9.65, cw = 0.86, c0 = 1.15, c1 = 6.4, T = 0.96, len = c1 - c0; kit.box([cx, 0.48, (c0 + c1) / 2], [cw - 0.08, 0.84, len], GREEN); kit.box([cx, 0.04, (c0 + c1) / 2], [cw - 0.16, 0.08, len - 0.06], "#17302a"); kit.box([cx, T - 0.03, (c0 + c1) / 2], [cw + 0.06, 0.08, len + 0.04], white, { map: oak, rough: 0.5 }); for (const s of [-1, 1]) kit.box([cx + s * (cw / 2 + 0.035), T - 0.03, (c0 + c1) / 2], [0.015, 0.085, len + 0.04], EDGE);
@@ -67,8 +73,8 @@ export function buildParlour({ kit, world, oak, lit, halo, candle, mug, book, fl
     [[0.66, 7.22], [0.88, 6.98], [1.1, 6.72]].forEach(([y, z], r) => { kit.box([cx, y, z], [w - 0.1, 0.025, 0.34], "#ecd0a0"); kit.box([cx, y, z + 0.17], [w - 0.1, 0.03, 0.012], BRASS); range(4).forEach((i) => { const x = cx - 0.33 + i * 0.22; if (r === 2) { for (const [a, q, s] of [[-0.065, 0.02, 0.05], [0, -0.015, 0.068], [0.065, 0.02, 0.05]]) kit.ball([x + a, y + 0.06, z + 0.05 - q], s, a ? "#c9762c" : "#e8a040"); } else if (r === 1) { kit.rod([x, y + 0.045, z + 0.05], 0.085, 0.06, "#d99a58"); kit.ring([x, y + 0.078, z + 0.05], 0.05, 0.014, CREAM, [Math.PI / 2, 0, 0]); kit.ball([x, y + 0.08, z + 0.05], 0.02, "#f2b8c0"); } else { kit.rod([x, y + 0.04, z + 0.05], 0.07, 0.05, "#c98a4e", undefined, 0.09); range(4).forEach((k) => kit.ball([x + Math.cos(k * 1.57) * 0.038, y + 0.085, z + 0.05 + Math.sin(k * 1.57) * 0.038], 0.033, k % 2 ? RED : "#3a2c78")); } }); });
     halo(cx, 1.1, 7.0, 1.3, 0.22, 0.4); }
 
-  // ---- Doormat, and lamplight lying on the boards
-  { const x = 6.1, z = D - 0.42; kit.box([x, 0.012, z], [1.5, 0.02, 0.62], "#a8283a"); kit.box([x, 0.02, z], [1.36, 0.012, 0.48], BRASS); kit.box([x, 0.026, z], [1.3, 0.01, 0.42], "#a8283a"); }
-  for (const [x, z, sx, sz, o] of [[7.7, 2.6, 2.4, 3.4, 0.2], [5.6, 6.3, 1.8, 3, 0.16], [9.1, 5.0, 1.7, 4.2, 0.2]]) { const m = new Mesh(new PlaneGeometry(sx, sz), new MeshBasicMaterial({ color: "#ff9a3c", alphaMap: disc(), transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.userData.unlined = true; world.add(m); }
+  // ---- Doormat at the way in, straight ahead of the board, and lamplight lying on the boards
+  { const x = 3.96, z = D - 0.42; kit.box([x, 0.012, z], [1.5, 0.02, 0.62], "#a8283a"); kit.box([x, 0.02, z], [1.36, 0.012, 0.48], BRASS); kit.box([x, 0.026, z], [1.3, 0.01, 0.42], "#a8283a"); }
+  for (const [x, z, sx, sz, o] of [[7.0, 3.3, 3.6, 3, 0.18], [7.0, 6.1, 2, 2.8, 0.16], [9.1, 5.0, 1.7, 4.2, 0.2]]) { const m = new Mesh(new PlaneGeometry(sx, sz), new MeshBasicMaterial({ color: "#ff9a3c", alphaMap: disc(), transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.userData.unlined = true; world.add(m); }
   return cups;
 }
