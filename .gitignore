@@ -46,3 +46,4 @@ next-env.d.ts
 /blender/raw/
 /.shots-dev.log
 __pycache__/
+/.rsx-backups/
