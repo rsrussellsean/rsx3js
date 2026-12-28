@@ -29,7 +29,7 @@ export interface Spot { x: number; y: number; w: number; h: number }
 export interface Layout { board: Spot | null; him: Spot; cup: Spot }
 
 /** Seconds before the cat first looks into the Send button, and at least this long between looks (up to half a minute more). */
-const FIRST_LOOK = 12, NEXT_LOOK = 60;
+const NEXT_LOOK = 120;
 /** What the cat purrs through. */
 const PURRS: ReadonlySet<string> = new Set(["petted", "flop", "happy", "purr", "knead", "chin"]);
 
@@ -69,17 +69,18 @@ export class ContactWorld {
   /** Something the visitor did, at world time `t`. */
   act(what: Act, t: number) {
     this.last[what] = t; this.woke = t; if (what !== "type" && what !== "send") return;
-    this.wrote = true; if (this.calm) return; if (what === "send") this.cat.brain.cheer(); else this.cat.brain.leaveBe();
+    const first = !this.wrote; this.wrote = true; if (this.calm) return; if (what === "send") this.cat.brain.cheer(); else if (first) this.cat.brain.leaveBe();
   }
 
   /** Told when the cat takes an interest in the Send button, and at each tap of its paw. */
   onNudge: (n: "near" | "tap" | "gone") => void = () => {};
-  private wrote = false; private nextLook = -1; private nudge = "gone";
-  /** Now and then the cat goes to look into the Send button, until the visitor has begun to write. */
+  /** The clock is set by hand, for pictures: the cat lives through any jump in it. */
+  leap = false;
+  private bedded = false; private wrote = false; private nextLook = 0; private nudge = "gone";
+  /** Waking from a nap, the cat goes to look into the Send button, until the visitor has begun to write; then not again for two minutes. */
   private lookIn(t: number, tall: boolean) {
-    const { brain } = this.cat; if (this.nextLook < 0) this.nextLook = t + FIRST_LOOK;
-    if (t >= this.nextLook && !this.wrote && !this.calm && this.zoom === 0) this.nextLook = t + (brain.curious(tall ? CURIOUS.below : CURIOUS.board) ? NEXT_LOOK + (Math.floor(t * 7) % 30) : 5);
-    const now = this.zoom > 0 ? "gone" : brain.nosing; if (now !== this.nudge) { this.nudge = now; this.onNudge(now); }
+    const { brain } = this.cat; brain.tempt = t >= this.nextLook && !this.wrote && !this.calm && this.zoom === 0 ? (tall ? CURIOUS.below : CURIOUS.board) : null;
+    const now = this.zoom > 0 ? "gone" : brain.nosing; if (now !== "gone") this.nextLook = t + NEXT_LOOK; if (now !== this.nudge) { this.nudge = now; this.onNudge(now); }
   }
 
   /** He pets the cat while it enjoys that on his table; his hand comes and goes smoothly. */
@@ -167,7 +168,7 @@ export class ContactWorld {
     const held = Math.floor(t * FPS + 1e-4) / FPS, shape = `${out.w}x${out.h}`; const resized = shape !== this.shape, moving = this.travel(this.before < 0 ? 0 : Math.min(0.1, Math.max(0, t - this.before))); this.before = t;
     if (resized || moving) { this.layout(out.w, out.h); this.dressView(); this.shape = shape; } if (resized) this.drawn = -1; if (this.room.sign.userData.ready) { this.room.sign.userData.ready = false; this.drawn = -1; }
     // Between drawings the last picture is simply shown again, which costs almost nothing.
-    const { cat } = this; cat.brain.close = this.zoom < 0.5; const lively = cat.brain.lively; if (this.calm && !lively) cat.rest(t); else cat.live(lively ? t : held);
+    const { cat } = this; if (!this.bedded) { this.bedded = true; cat.brain.bed(isTall(out.w, out.h) && this.zoom === 0); } cat.brain.close = this.zoom < 0.5; const lively = cat.brain.lively; if (this.calm && !lively) cat.rest(t); else cat.live(lively ? t : held, this.leap);
     const redraw = held !== this.drawn, fresh = redraw || moving || lively, scene = this.scene, camera = this.camera;
     if (redraw) this.lookIn(held, isTall(out.w, out.h));
     if (redraw || lively) cat.update(this.calm ? 2 : held);

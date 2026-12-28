@@ -51,9 +51,9 @@ export default function MenuBoard({ layout, act, send, view, box, setBox }: { la
   const pull = (e: PointerEvent) => { const g = grab.current; if (g.id !== e.pointerId) return; e.stopPropagation(); const far = Math.hypot(e.clientX - g.x, e.clientY - g.y); if (!g.on && far < 5) return; g.x = e.clientX; g.y = e.clientY; carry(); };
   const drop = (e: PointerEvent) => { const g = grab.current; if (g.id !== e.pointerId) return; e.stopPropagation(); g.id = -1; clearTimeout(g.timer); if (g.on) { g.on = false; lift(false); view.letGo(); } else if (e.type === "pointerup") view.pet(); };
 
-  // While the cat looks into the Send button it glows, and each tap of the paw sets it wobbling. It never presses it.
+  // Each tap of the cat's paw sets the Send button wobbling. It never presses it.
   const sendButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => { view.nudged((n) => { const b = sendButton.current; if (!b) return; b.toggleAttribute("data-near", n !== "gone"); if (n === "tap") b.animate([{ rotate: "0deg" }, { rotate: "-3deg", translate: "-3px 0" }, { rotate: "2.2deg" }, { rotate: "-1.2deg" }, { rotate: "0deg" }], { duration: 520, easing: "ease-out" }); }); return () => view.nudged(() => {}); }, [view]);
+  useEffect(() => { view.nudged((n) => { const b = sendButton.current; if (!b) return; if (n === "tap") b.animate([{ rotate: "0deg" }, { rotate: "-3deg", translate: "-3px 0" }, { rotate: "2.2deg" }, { rotate: "-1.2deg" }, { rotate: "0deg" }], { duration: 520, easing: "ease-out" }); }); return () => view.nudged(() => {}); }, [view]);
 
   const says = status === "sent" ? "Thanks for stopping by!" : hi > 0 ? "Hi there!" : "", below = !layout.board;
   return (

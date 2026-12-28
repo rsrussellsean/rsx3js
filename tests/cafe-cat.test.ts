@@ -14,14 +14,25 @@ describe("the café cat", () => {
       expect(hits).toEqual([]);
     }
   });
-  it("mostly rests, and roams only now and then", () => {
+  it("naps about half the time, and roams only now and then", () => {
     for (const close of [false, true]) {
-      const spent = { rest: 0, potter: 0, roam: 0 }, zones = new Set<string>(), did = new Set<string>();
-      for (const seed of [1, 7, 42]) { const cat = new Roamer(seed); cat.close = close; live(cat, 3600, () => { zones.add(`${Math.floor(cat.x / 3)},${Math.floor(cat.z / 2.7)}`); did.add(cat.doing); spent[cat.doing === "walk" ? "roam" : ["loaf", "nap", "knead", "circle"].includes(cat.doing) ? "rest" : "potter"] += 0.1 / 10800; }); }
+      const spent = { nap: 0, loaf: 0, potter: 0, roam: 0 }, zones = new Set<string>(), did = new Set<string>();
+      for (const seed of [1, 7, 42]) { const cat = new Roamer(seed); cat.close = close; live(cat, 3600, () => { zones.add(`${Math.floor(cat.x / 3)},${Math.floor(cat.z / 2.7)}`); did.add(cat.doing); spent[cat.doing === "walk" ? "roam" : cat.doing === "nap" ? "nap" : ["loaf", "knead", "circle"].includes(cat.doing) ? "loaf" : "potter"] += 0.1 / 10800; }); }
       if (process.env.SHOW) process.stdout.write(`${close ? "close-up" : "box view"} ${JSON.stringify(spent)}\n`);
-      expect(spent.roam).toBeGreaterThan(0.12); expect(spent.roam).toBeLessThan(0.27); expect(spent.rest).toBeGreaterThan(0.5); expect(spent.rest).toBeLessThan(0.7);
+      for (const [what, about] of [["nap", 0.5], ["loaf", 0.2], ["potter", 0.18], ["roam", 0.12]] as const) expect(Math.abs(spent[what] - about), `${what} ${spent[what]}`).toBeLessThan(0.05);
       if (!close) expect(zones.size).toBe(9); for (const act of ["pose", "sit", "wash", "reach", "nap", "stretch", "loaf", "roll", "knead", "circle"]) expect(did).toContain(act);
     }
+  });
+  it("opens asleep, wakes, visits the button and goes back to sleep", () => {
+    for (const [where, table] of [[CURIOUS.board, false], [CURIOUS.below, true]] as const) {
+      const cat = new Roamer(), order: string[] = []; cat.close = true; cat.bed(table); cat.tempt = where; let near = 0, again = 0;
+      live(cat, 100, (t) => { if (order.at(-1) !== cat.doing) order.push(cat.doing); if (cat.nosing !== "gone") { near ||= t; cat.tempt = null; } else if (near && cat.doing === "nap") again ||= t; });
+      expect(order.slice(0, 4)).toEqual(["nap", "wake", "stretch", "perk"]); expect(near).toBeGreaterThan(11); expect(near).toBeLessThan(21); expect(again).toBeGreaterThan(near); expect(cat.y).toBe(0);
+    }
+  });
+  it("sleeps on when the visitor writes first, and never naps under the board", () => {
+    const cat = new Roamer(); cat.tempt = CURIOUS.board; live(cat, 5); cat.leaveBe(); live(cat, 30); expect(cat.doing).toBe("nap");
+    for (const seed of [1, 7, 42]) { const c = new Roamer(seed); let under = 0; live(c, 3600, () => { if (c.doing === "nap" && c.x > 3.6 && c.x < 5.4 && c.z < 4.6) under++; }); expect(under).toBe(0); }
   });
   it("looks into the Send button when asked, taps it, and goes back to its day", () => {
     for (const where of [CURIOUS.board, CURIOUS.below]) for (const seed of [1, 7, 42]) {

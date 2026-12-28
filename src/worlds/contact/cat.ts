@@ -62,8 +62,8 @@ export class Cat {
     this.paws = [0, 1, 2, 3].map(() => put(this.inner, new SphereGeometry(0.054, 14, 10), plain("#f3e8d6"), [0, 0, 0], [0.95, 0.72, 1.25]));
     this.inner.add(this.body.mesh, this.tail.mesh, ...this.legs.map((l) => l.mesh), this.head); this.group.add(this.inner);
   }
-  /** Let it live until world time `t`. After a long pause it only catches up on the last two minutes. */
-  live(t: number) { this.at = Math.max(this.at, t - 120); while (t - this.at > 1e-4) { const dt = Math.min(0.1, t - this.at); this.brain.step(dt); this.at += dt; } }
+  /** Let it live until world time `t`. After a stall or a hidden tab it carries on where it was, so nobody misses its waking up; `leap` lives through the gap instead, two minutes at most, for pictures of a set moment. */
+  live(t: number, leap = false) { this.at = Math.max(this.at, t - (leap ? 120 : 0.5)); while (t - this.at > 1e-4) { const dt = Math.min(0.1, t - this.at); this.brain.step(dt); this.at += dt; } }
   /** Let time pass without it noticing, for visitors who want no movement. */
   rest(t: number) { this.at = t; }
   /** The top of its fur in the café, from the crown of its head (0) to its back (1). */

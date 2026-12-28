@@ -64,9 +64,6 @@
 /* The send button is the menu's ribbon: chalked in, with a pink edge like shaded lettering. */
 .cafe .go { grid-column: 1 / -1; justify-self: center; margin-top: calc(2.4 * var(--u)); padding: 0; border: 0; background: none; color: #1b1c20; font: 400 calc(6 * var(--u))/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; filter: drop-shadow(calc(.6 * var(--u)) calc(.6 * var(--u)) 0 var(--pink)); }
 .cafe .go span { display: block; padding: calc(2 * var(--u)) calc(9 * var(--u)); background: var(--chalk); clip-path: polygon(0 0, 100% 0, calc(100% - 4 * var(--u)) 50%, 100% 100%, 0 100%, calc(4 * var(--u)) 50%); }
-.cafe .go span { transition: background .3s; }
-.cafe .go[data-near] span { animation: cafe-glow 1.3s ease-in-out infinite alternate; }
-@keyframes cafe-glow { to { background: #ffc3da; } }
 .cafe .go:hover span { background: #ffd3e4; }
 .cafe .go:active { transform: translateY(2px); }
 .cafe .go:disabled { opacity: .7; cursor: default; }

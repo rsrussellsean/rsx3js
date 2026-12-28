@@ -18,7 +18,7 @@ const box = async () => {
   await p.mouse.up(); await p.waitForTimeout(1300); c = await cat(p); ok("box: it stays up on the counter", c.y > 0.9 && c.x > 9, `${c.x.toFixed(1)},${c.z.toFixed(1)}`); const [x, y] = await middle(p); await p.mouse.click(x, y); await p.waitForTimeout(300); ok("a tap pets it", (await cat(p)).doing === "happy"); await p.close();
 };
 const touch = async () => {
-  const p = await open({ width: 844, height: 390 }, { hasTouch: true, isMobile: true }), cdp = await p.context().newCDPSession(p), [x, y] = await middle(p), send = (type, a, c) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: a, y: c }] });
+  const p = await open({ width: 844, height: 390 }, { hasTouch: true, isMobile: true }), cdp = await p.context().newCDPSession(p); await sit(p); const [x, y] = await middle(p), send = (type, a, c) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: a, y: c }] });
   await send("touchStart", x, y); await p.waitForTimeout(250); for (let i = 1; i <= 15; i++) { await send("touchMove", x - i * 5, y - i * 4); await p.waitForTimeout(16); } await p.waitForTimeout(250); ok("touch: a finger carries it", (await cat(p)).carried); await send("touchEnd"); await p.waitForTimeout(1000); ok("touch: it lands", (await cat(p)).y === 0); await p.close();
 };
 const calm = async () => {

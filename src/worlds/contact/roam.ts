@@ -1,5 +1,5 @@
 /** Where the café cat goes: a map of the furniture, a way round it, and what the cat decides to do next. It also covers being carried and let go. */
-import { mix } from "@/components/avatar/cloth";
+import { ease, mix } from "@/components/avatar/cloth";
 import { ACTS, blend, GAITS, STAND, tapping, walking, type CatPose } from "./catPoses";
 import { PERCHES, type Perch, type Step } from "./perches";
 
@@ -75,15 +75,17 @@ export const CURIOUS: Record<"board" | "below", Errand> = {
   board: { at: [4.95, 1.2], face: -72, acts: [["sniff", 1.6], ["ponder", 2.4], ["tap", 2.6], ["invite", 4.2], ["tap", 2.6], ["invite", 2.6]] },
   below: { at: [1.8, 5.75], face: -8, acts: [["sniff", 1.2, { face: -72 }], ["hop", 0.5, { to: [1.2, 5.74, 0.62] }], ["ponder", 2.4, { face: -5 }], ["peer", 3.2, { face: -5 }], ["pose", 2, { face: 0 }], ["peer", 3.2, { face: -5 }], ["pose", 1.6, { face: 0 }]] },
 };
+/** Coming round from a nap: eyes open, head up, then a long stretch. */
+const WAKING: readonly Step[] = [["wake", 1.6], ["stretch", 2.2]];
 const LOOKS = ["perk", "sniff", "ponder", "tap", "invite", "peer"];
 const RAD = Math.PI / 180, TAU = Math.PI * 2, swing = (a: number, b: number) => ((((b - a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
 export class Roamer {
-  x = 4.65; y = 0; z = 5.2; turn = -38 * RAD; /** Sideways lean while carried, in radians. */ lean = 0;
+  x = 3.4; y = 0; z = 4.9; turn = 32 * RAD; /** Sideways lean while carried, in radians. */ lean = 0;
   /** While the visitor sees only the close-up, it keeps mostly to the floor they can see. */
   close = false;
-  doing = "pose"; pose: CatPose = ACTS.pose(0);
-  private mode: "act" | "walk" | "held" | "fall" = "act"; private face = -38 * RAD; private acts: readonly Step[] = [["pose", 3], ["wash", 3], ["loaf", 15], ["stretch", 2.2]]; private time = 0; private since = 0;
+  doing = "nap"; pose: CatPose = ACTS.nap(0);
+  private mode: "act" | "walk" | "held" | "fall" = "act"; private face = 32 * RAD; private acts: readonly Step[] = [["nap", 8], ...WAKING]; private time = 0; private since = 0;
   private way: Spot2[] = []; private speed = 0.5; private far = 0; private drop = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, long: 1 }; private hand = { x: 0, y: 0, z: 0, face: 0 };
   constructor(private seed = 7) {}
   private rnd() { this.seed = (this.seed + 0x6d2b79f5) | 0; let t = Math.imul(this.seed ^ (this.seed >>> 15), 1 | this.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -93,7 +95,7 @@ export class Roamer {
   /** Pick somewhere to go: mostly a cosy place, otherwise anywhere on the floor. */
   private wander() {
     if (this.errand) { this.way = route([this.x, this.z], this.errand.at); this.speed = 0.75; this.begin("walk"); return; }
-    const seen = this.close && this.rnd() < 0.88, far = seen ? 1.2 : 2.2, open = COSY.filter(({ at }) => (!seen || inView(at)) && Math.hypot(at[0] - this.x, at[1] - this.z) > 0.6), cosy = open.length && this.rnd() < 0.6 ? open[Math.floor(this.rnd() * open.length)] : null; let to: Spot2 = cosy?.at ?? [this.x, this.z];
+    const seen = this.close && (this.sleepy || this.rnd() < 0.88), far = seen ? 1.2 : 2.2, open = COSY.filter(({ at }) => (!seen || inView(at)) && Math.hypot(at[0] - this.x, at[1] - this.z) > 0.6), cosy = open.length && (this.sleepy || this.rnd() < 0.6) ? open[Math.floor(this.rnd() * open.length)] : null; let to: Spot2 = cosy?.at ?? [this.x, this.z];
     if (!cosy) for (let i = 0; i < 60; i++) { const n = Math.floor(this.rnd() * OPEN.length); to = place(n); if (REACHED[n] && Math.hypot(to[0] - this.x, to[1] - this.z) > far && (!seen || inView(to))) break; }
     this.way = route([this.x, this.z], to); this.speed = this.rnd() < 0.25 ? 0.95 : 0.5; this.begin("walk"); this.cosy = cosy;
   }
@@ -101,32 +103,40 @@ export class Roamer {
   /** It potters about a little, then usually settles down for a good while. */
   private arrive() {
     if (this.errand) { const { face, acts } = this.errand; this.errand = null; return this.act(acts, face * RAD); }
-    const { cosy } = this, here: Spot2 = [this.x, this.z], first = cosy?.first ?? HABITS[Math.floor(this.rnd() * HABITS.length)], stay = cosy || (this.rnd() < 0.62 && !(this.close && (!inView(here) || underBoard(here))));
+    const { cosy } = this, here: Spot2 = [this.x, this.z], habit = HABITS[Math.floor(this.rnd() * HABITS.length)], first = !cosy ? habit : this.sleepy || this.rnd() < 0.35 ? cosy.first : [...cosy.first, ...habit], stay = cosy || (this.rnd() < 0.7 && !underBoard(here) && !(this.close && !inView(here)));
     this.act(stay ? [...first, ...this.settling(!!cosy?.rug)] : first, cosy ? cosy.face * RAD : first[0][0] === "pose" ? -38 * RAD : (this.rnd() - 0.5) * 100 * RAD);
   }
-  /** Twenty to forty seconds of rest: a loaf, sometimes after kneading and turning round, sometimes tipping into a nap. */
+  /** After looking into the button it goes straight back to bed. */
+  private sleepy = false;
+  /** Rest: mostly a long nap, 40 to 70 seconds, after kneading or a loaf while its eyes grow heavy; sometimes only the loaf. */
   private settling(rug: boolean): Step[] {
-    const long = this.rnd() * 10, up: Step = ["stretch", 2.2];
-    if (this.rnd() < (rug ? 0.85 : 0.25)) return [["knead", 7 + long * 0.3], ["circle", 1.9, { spin: 3.3 }], ["loaf", 15 + long], up];
-    return this.rnd() < 0.4 ? [["loaf", 10], ["nap", 12 + long], up] : [["loaf", 20 + long * 1.4], up];
+    const long = this.rnd(), first: Step[] = this.rnd() < (rug ? 0.85 : 0.25) ? [["knead", 5 + long * 3], ["circle", 1.9, { spin: 3.3 }]] : [], nap = this.sleepy || this.rnd() < 0.68; this.sleepy = false;
+    return nap ? [...first, ["loaf", 7], ["nap", 40 + long * 30], ...WAKING] : [...first, ["loaf", 16 + long * 12], ["stretch", 2.2]];
   }
   /** Set off to look into the Send button, unless it is busy being held or put somewhere. True if it goes. */
   private errand: Errand | null = null;
-  curious(where: Errand) { if (this.lively || this.perch) return false; this.errand = where; this.act([["perk", 1.3]], Math.atan2(where.at[0] - this.x, where.at[1] - this.z)); return true; }
+  /** Set while the button may tempt it: it goes when it next wakes from a nap by itself. */
+  tempt: Errand | null = null; private rested = false;
+  /** The café opens with it asleep: on the floor beside the board, or on his table where the floor does not show. */
+  bed(onTable: boolean) { if (onTable) { this.x = 1.2; this.y = 0.62; this.z = 5.74; this.face = this.turn = 32 * RAD; this.mark(); } }
+  curious(where: Errand) { if (this.lively || this.perch) return false; this.sleepy = true;
+    // Already up on his table, it leans over from there
+    if (this.y > 0.01) { this.act([["perk", 1.3], ...where.acts.slice(where.acts.findIndex(([a]) => a === "hop") + 1)], where.face * RAD); return true; }
+    this.errand = where; this.act([["perk", 1.3]], Math.atan2(where.at[0] - this.x, where.at[1] - this.z)); return true; }
   /** Is it at the button now, and is its paw on it this moment? */
   get nosing(): "near" | "tap" | "gone" {
     const { doing, since } = this; if (this.mode !== "act" || this.perch || !["ponder", "tap", "invite", "peer"].includes(doing)) return "gone";
     return (doing === "tap" && tapping(since)) || (doing === "peer" && since % 1.5 > 0.9 && since % 1.5 < 1.15) ? "tap" : "near";
   }
   /** The visitor is writing now: it lets the button be. */
-  leaveBe() { this.errand = null; if (this.mode === "act" && !this.perch && LOOKS.includes(this.doing)) this.act([["sit", 1.6]]); }
+  leaveBe() { this.errand = this.tempt = null; if (this.mode === "act" && this.doing === "nap" && this.acts.length) this.acts = [["nap", Math.max(this.acts[0][1], this.since + 40)], ...this.acts.slice(1)]; if (this.mode === "act" && !this.perch && LOOKS.includes(this.doing)) this.act([["sit", 1.6]]); }
   /** A message has gone off: it jumps for joy where it is. */
   cheer() { this.errand = null; if (!this.lively && !this.perch) this.act([["cheer", 2.6], ["happy", 2]], 0); }
   get carried() { return this.mode === "held"; }
   /** Being moved by hand, or still in the air: draw every frame. */
   get lively() { return this.mode === "held" || this.mode === "fall"; }
   /** Hold it with its feet at this height, facing `face`. */
-  hold(x: number, y: number, z: number, face: number) { if (this.mode !== "held") this.begin("held"); this.perch = null; this.errand = null; this.hand = { x, y, z, face }; }
+  hold(x: number, y: number, z: number, face: number) { if (this.mode !== "held") this.begin("held"); this.perch = null; this.errand = null; this.rested = this.sleepy = false; this.hand = { x, y, z, face }; }
   /** The furniture it has settled on, if any, and how long it has been doing what it does now. */
   perch: Perch | null = null;
   get spent() { return this.since; }
@@ -145,16 +155,18 @@ export class Roamer {
   step(dt: number) {
     this.time += dt; this.since += dt; let want = STAND, quick = 10;
     if (this.mode === "act") {
-      while (this.acts.length && this.since > this.acts[0][1]) { const to = this.acts[0][2]?.to; if (to) { [this.x, this.z] = to; this.y = to[2] ?? this.from.y; } else if (this.acts[0][0] === "cheer") this.y = this.from.y; this.since -= this.acts[0][1]; this.acts = this.acts.slice(1); this.mark(); }
+      while (this.acts.length && this.since > this.acts[0][1]) { const to = this.acts[0][2]?.to; if (to) { [this.x, this.z] = to; this.y = to[2] ?? this.from.y; } else if (this.acts[0][0] === "cheer") this.y = this.from.y; if (this.acts[0][0] === "wake") this.rested = true; this.since -= this.acts[0][1]; this.acts = this.acts.slice(1); this.mark(); }
       if (this.acts.length) {
         const [name, long, move] = this.acts[0], { from } = this; this.doing = name; let face = move?.face === undefined ? this.face : move.face * RAD;
         if (move?.to) { const k = Math.min(1, this.since / long), [tx, tz, ty = from.y] = move.to, x = mix(from.x, tx, k), z = mix(from.z, tz, k); this.far += Math.hypot(x - this.x, z - this.z); this.x = x; this.z = z; this.y = mix(from.y, ty, k) + (name === "hop" ? 0.7 * k * (1 - k) : 0); face = Math.atan2(tx - from.x, tz - from.z); this.face = face; }
         if (move?.spin) { this.turn += move.spin * dt; this.face = this.turn; if (name === "circle") this.far += dt * 0.35; } else this.turn += swing(this.turn, face) * Math.min(1, dt * 5);
         if (name === "cheer") this.y = from.y + 0.2 * Math.abs(Math.sin(Math.min(this.since, 2.5) * 5 * Math.PI * 0.4));
         if (GAITS[name]) { want = GAITS[name](this.far); if (this.since > 0.3) quick = 40; } else want = ACTS[name](this.since);
+        // Asleep, its face stays where the visitor can see it
+        if (!this.perch && (name === "nap" || name === "wake")) { const to = Math.max(-62, Math.min(48, -swing(0, this.turn) / RAD)), up = name === "wake" ? ease(this.since, 0.5, 1.2) : 0; want = { ...want, look: [want.look[0], to + 14 * Math.sin(this.since * 4) * up, want.look[2]] }; }
         // Side-on on the floor, it looks over at the visitor
         if (!this.perch && ["loaf", "purr", "knead"].includes(name)) want = { ...want, look: [want.look[0], want.look[1] + Math.max(-34, Math.min(34, (-swing(0, this.turn) / RAD) * 0.6)), want.look[2]] };
-      } else if (this.y > 0.01) this.hopDown(); else { this.perch = null; this.wander(); }
+      } else if (this.rested && this.tempt && !this.perch) { this.rested = false; this.curious(this.tempt); } else if (this.rested = false, this.y > 0.01) this.hopDown(); else { this.perch = null; this.wander(); }
     } else if (this.mode === "walk") {
       this.doing = "walk"; let go = this.speed * dt;
       while (go > 0 && this.way.length) {

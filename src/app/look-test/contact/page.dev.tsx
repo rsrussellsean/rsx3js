@@ -21,7 +21,7 @@ function Shot({ avatar, wires, place }: { avatar: React.RefObject<AvatarHandle |
     const a = avatar.current; if (!a) return; if (!kit.inside) { kit.world.enter(a); kit.inside = true; Object.assign(window, { shot: { gl, world: kit.world } }); } if (kit.start < 0) kit.start = clock.elapsedTime;
     const ask = (window as unknown as { look?: { t?: number } }).look, frozen = ask?.t ?? query.get("t"), t = frozen != null ? Number(frozen) : clock.elapsedTime - kit.start, r = gl.getPixelRatio();
     for (const x of wires.current.acts.splice(0)) kit.world.act(x, t);
-    kit.world.draw(gl, a, t, { target: null, x: 0, y: 0, w: Math.floor(size.width * r), h: Math.floor(size.height * r) }); gl.setRenderTarget(null); gl.setScissorTest(false); document.documentElement.dataset.look = "ready"; document.documentElement.dataset.at = String(t);
+    kit.world.leap = frozen != null; kit.world.draw(gl, a, t, { target: null, x: 0, y: 0, w: Math.floor(size.width * r), h: Math.floor(size.height * r) }); gl.setRenderTarget(null); gl.setScissorTest(false); document.documentElement.dataset.look = "ready"; document.documentElement.dataset.at = String(t);
   }, 1);
   return <group ref={laptop}><Model name="laptop" open /></group>;
 }
