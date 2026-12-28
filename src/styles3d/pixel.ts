@@ -34,6 +34,12 @@ const SHRINK = /* glsl */ `
     float rim = 0., inner = 0.; for (int i = 0; i < 4; i++) { vec2 o = (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * e; float other = depthAt(mid + o); rim = max(rim, step(.16, d - other) * step(.5, kindAt(mid + o)) * step(.5, abs(idAt(mid + o) - id))); inner = max(inner, step(.5, abs(idAt(mid + o) - id)) * step(other + .004, d) * step(d - other, .16)); }
     // Eyes stay two clean tones; anything subtler is lost at this size.
     if (kind > 2.5 && kind < 3.5) { float l = dot(texture2D(tAlbedo, mid).rgb, vec3(.3, .59, .11)); c = l > .55 ? vec3(1., .965, .86) : vec3(.05, .04, .08); }
+    // Sprites are drawn in their own colours with one shadow tone and a dark line where a nearer part overlaps, never matched to the palette.
+    if (kind > 6.5 && partAt(mid) == 1.) {
+      vec3 own = textureLod(tAlbedo, mid, 0.).rgb; float lit = dot(c, vec3(.3, .59, .11)) / max(.05, dot(own, vec3(.3, .59, .11))), line = 0.;
+      for (int i = 0; i < 4; i++) { vec2 p = mid + (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * e; line = max(line, step(.5, abs(idAt(p) - id)) * step(depthAt(p) + .03, d)); }
+      gl_FragColor = vec4(mix(own * (lit < .62 ? vec3(.8, .77, .78) : vec3(1.)), vec3(.1, .085, .09), max(line, rim)), 1.); return;
+    }
     vec2 b = mod(cell, 4.); float bayer = mod(b.x * 2. + b.y * 3. + floor(b.x / 2.) * 5. + floor(b.y / 2.) * 7. + b.x * b.y * 4., 16.) / 16. - .47;
     c += bayer * uDither * step(kind, 1.5); c = mix(c, c * vec3(.72, .56, .62), inner * (kind > 2.5 && kind < 3.5 ? 0. : 1.)); vec3 best = uPalette[0]; float near = 1e9;
     for (int i = 0; i < COLORS; i++) { vec3 q = uPalette[i] - c; float m = dot(q * q, vec3(.35, .5, .25)); if (m < near) { near = m; best = uPalette[i]; } }

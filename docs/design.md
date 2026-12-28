@@ -33,9 +33,10 @@ HOME 3D workstation → into the laptop → ABOUT colour anime → katana slash 
 
 ## Contact: the dreamer (16-bit pixel art)
 
-- A corner café on a snowy night. **Close-up (default):** tall window wall left, him at a small table turned towards the visitor, coffee counter in the middle, the big board with the form on the right. Black hoodie, glasses, headphones, laptop.
-- **Box view:** a button pulls the camera back to show the whole room as an open box on a snowy garden base, still pixel art. Drag, swipe or arrow keys turn it 34° each way; the button, Esc or a click on the board returns. The form hides but keeps its text.
-- The hanging menu board holds the working form, email, copy button and links.
+- A corner café on a snowy night. **Close-up (default):** tall window wall left, him at a small table turned towards the visitor, brick fireplace and leather sofa behind him, the big framed board with the form on the right, guest tables in front. Black hoodie, glasses, headphones, laptop.
+- **Box view:** a button pulls the camera back to show the whole room as an open box on a snowy garden base, still pixel art. Drag, swipe or arrow keys turn it 34° each way; the button, Esc or a click on the board returns. The form hides but keeps its text. The rest of the room shows here: piano, record player, flower pictures, more tables, and the long green counter with its pastry case; pines and bare trees stand behind both walls.
+- The framed board is a hand-lettered café chalkboard: brush-script title between leafy sprigs, dotted menu lines to write on, a chalk ribbon as the send button, a cup and a cake slice in the corners. It holds the working form, email, copy button and links.
+- A tuxedo cat, drawn like the pixel sprite Russell chose (blocky head, plain dark eyes, charcoal and cream), roams the café. It picks its own places, finds a way round the furniture, and stops to sit, wash, reach up beside him, nap on the rug, stretch, loaf or roll. In the close-up it keeps mostly to the floor that shows. **Hold it** to carry it by the scruff: long and limp, paws dangling, swinging as it moves; let go and it lands on free floor and wanders on. A tap pets it. With reduced motion it sits still but can still be carried.
 - Typing in the form makes him type. Hovering a button makes the small chibi cursor raise its hand. Click him: he waves. Click the coffee: more steam. Idle: he watches the snow.
 - **Sent:** a pixel envelope flies to his laptop and he says "Thanks for stopping by!" **Failed:** retry and direct email, with the message kept.
 - **Back to Home:** he stops typing, the laptop shows RSX, the camera approaches, black, then blue light brings the workstation back.

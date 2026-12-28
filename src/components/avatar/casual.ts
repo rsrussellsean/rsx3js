@@ -42,16 +42,16 @@ export class Dreamer {
   static readonly hides = /^(Collar|Zip|TeeNeck)$/;
   readonly group = new Group(); private onHead = new Group(); private onChest = new Group();
   constructor() {
-    const black = fabric("#1a1c28"), dark = fabric("#0c0d14"), white = fabric("#e6f2fb"), blue = fabric("#0088ff"), pad = fabric("#eceff7"); black.name = "Jacket"; black.userData.kind = "black"; dark.userData.kind = pad.userData.kind = white.userData.kind = "white"; blue.userData.kind = "accent";
+    const black = fabric("#101116"), dark = fabric("#0c0d14"), pad = fabric("#eceff7"); black.name = "Jacket"; black.userData.kind = "black"; dark.userData.kind = pad.userData.kind = "white";
     const put = (to: Group, g: BufferGeometry, m: MeshStandardMaterial, at: number[], turn = [0, 0, 0], size = [1, 1, 1]) => { const o = new Mesh(g, m); o.position.fromArray(at); o.rotation.set(turn[0], turn[1], turn[2]); o.scale.fromArray(size); o.castShadow = true; to.add(o); };
-    // Hood, folded down behind the neck, and its two cords
+    // Hood, folded down behind the neck, and its two black cords
     put(this.onChest, new TorusGeometry(0.2, 0.06, 12, 32), black, [0, 1.225, -0.06], [Math.PI / 2 - 0.22, 0, 0], [1.12, 1.05, 0.95]); put(this.onChest, new CapsuleGeometry(0.17, 0.12, 6, 16), black, [0, 1.17, -0.24], [0.2, 0, Math.PI / 2], [1, 1.1, 0.55]);
-    for (const s of [-1, 1]) put(this.onChest, new CylinderGeometry(0.011, 0.011, 0.2, 6), white, [s * 0.075, 1.13, 0.215], [-0.14, 0, s * 0.05]);
+    for (const s of [-1, 1]) put(this.onChest, new CylinderGeometry(0.011, 0.011, 0.2, 6), dark, [s * 0.075, 1.13, 0.215], [-0.14, 0, s * 0.05]);
     // Round glasses
     for (const s of [-1, 1]) { put(this.onHead, new TorusGeometry(0.15, 0.014, 8, 32), dark, [s * 0.172, 1.575, 0.375], [0, s * 0.2, 0], [1.03, 0.95, 1]); put(this.onHead, new CylinderGeometry(0.01, 0.01, 0.3, 6), dark, [s * 0.4, 1.61, 0.24], [Math.PI / 2, 0, s * 0.35]); } put(this.onHead, new CylinderGeometry(0.012, 0.012, 0.06, 6), dark, [0, 1.6, 0.4], [0, 0, Math.PI / 2]);
     // Headphones over the hair
     const arch = new CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return new Vector3(Math.cos(a) * 0.58, 1.66 + Math.sin(a) * 0.74, -0.06); }));
-    put(this.onHead, new TubeGeometry(arch, 40, 0.042, 8), pad, [0, 0, 0]); for (const s of [-1, 1]) { put(this.onHead, new CylinderGeometry(0.17, 0.17, 0.13, 20), pad, [s * 0.56, 1.6, -0.02], [0, 0, Math.PI / 2]); put(this.onHead, new CylinderGeometry(0.1, 0.1, 0.02, 20), blue, [s * 0.635, 1.6, -0.02], [0, 0, Math.PI / 2]); }
+    put(this.onHead, new TubeGeometry(arch, 40, 0.042, 8), pad, [0, 0, 0]); for (const s of [-1, 1]) { put(this.onHead, new CylinderGeometry(0.17, 0.17, 0.13, 20), pad, [s * 0.56, 1.6, -0.02], [0, 0, Math.PI / 2]); put(this.onHead, new CylinderGeometry(0.1, 0.1, 0.02, 20), dark, [s * 0.635, 1.6, -0.02], [0, 0, Math.PI / 2]); }
     this.group.add(this.onHead, this.onChest);
   }
   update(rig: Rig) { follow(this.onHead, rig, "head"); follow(this.onChest, rig, "chest"); }

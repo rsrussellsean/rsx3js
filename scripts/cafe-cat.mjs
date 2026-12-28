@@ -1,0 +1,25 @@
+/** Checks picking up, carrying, dropping and petting the café cat. Needs the dev server. */
+import { chromium } from "playwright";
+const PORT = process.env.PORT ?? 3000, URL_ = `http://localhost:${PORT}/look-test/contact/`; let bad = 0; const ok = (n, pass, more = "") => { console.log(pass ? "ok  " : "FAIL", n, more); if (!pass) bad++; };
+const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"] });
+const open = async (size, extra = {}, q = "") => { const p = await (await b.newContext({ viewport: size, ...extra })).newPage(); p.on("pageerror", (e) => ok("no page error", false, e.message.slice(0, 160))); await p.goto(URL_ + q); await p.waitForSelector("html[data-look=ready]", { state: "attached", timeout: 60000 }); await p.addStyleTag({ content: "nextjs-portal{display:none}" }); await p.waitForTimeout(700); return p; };
+const cat = (p) => p.evaluate(() => { const c = window.shot.world.cat.brain; return { x: c.x, y: c.y, z: c.z, doing: c.doing, carried: c.carried }; }), middle = async (p) => { const r = await p.locator(".cat").boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+const pace = (p) => p.evaluate(() => { window.pace = []; let last = performance.now(); const f = (n) => { window.pace.push(n - last); last = n; window.pacing = requestAnimationFrame(f); }; window.pacing = requestAnimationFrame(f); }), paced = (p) => p.evaluate(() => { cancelAnimationFrame(window.pacing); const l = window.pace.slice(2).sort((a, b) => a - b); return `${l.length} frames, ${l[l.length >> 1].toFixed(1)} median, ${l[Math.floor(l.length * 0.95)].toFixed(1)} p95`; });
+const sit = async (p) => { await p.evaluate(() => { const c = window.shot.world.cat.brain; c.x = 4.65; c.z = 5.2; c.act([["sit", 60]], 0); }); await p.waitForTimeout(250); };
+const carry = async (p, to, shot, steps = 24) => { await sit(p); const from = await middle(p); await p.mouse.move(...from); await p.mouse.down(); await p.waitForTimeout(220); const lifted = (await cat(p)).carried; for (let i = 1; i <= steps; i++) { await p.mouse.move(from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps); await p.waitForTimeout(16); } await p.waitForTimeout(350); const at = await cat(p), spot = await middle(p); if (shot) await p.screenshot({ path: `.shots/carry-${shot}.png` }); return { lifted, at, spot }; };
+const desktop = async () => {
+  const p = await open({ width: 1440, height: 810 }); await pace(p); let c = await carry(p, [980, 480], "near"); console.log("carrying", await paced(p)); ok("holding picks it up", c.lifted && c.at.doing === "held"); ok("it hangs from the pointer", Math.hypot(c.spot[0] - 980, c.spot[1] - 480) < 75, c.spot.map(Math.round).join());
+  await p.mouse.up(); await p.waitForTimeout(1100); c = await cat(p); ok("let go: it lands", c.y === 0 && !c.carried, c.doing); await p.waitForTimeout(9000); const later = await cat(p); ok("then it wanders off", Math.hypot(later.x - c.x, later.z - c.z) > 0.2, later.doing); await p.close();
+};
+const box = async () => {
+  const p = await open({ width: 1440, height: 810 }, {}, "?view=box"); await p.waitForTimeout(300); const turn = () => p.evaluate(() => window.shot.world.turn), was = await turn(); let c = await carry(p, [1010, 470], "box"); ok("box: carried over the counter side", c.lifted && Math.hypot(c.spot[0] - 1010, c.spot[1] - 470) < 45, c.spot.map(Math.round).join()); ok("box: the room does not turn with it", (await turn()) === was);
+  await p.mouse.up(); await p.waitForTimeout(1300); c = await cat(p); ok("box: hops off to free floor", c.y === 0 && c.x < 8.9, `${c.x.toFixed(1)},${c.z.toFixed(1)}`); const [x, y] = await middle(p); await p.mouse.click(x, y); await p.waitForTimeout(300); ok("a tap pets it", (await cat(p)).doing === "happy"); await p.close();
+};
+const touch = async () => {
+  const p = await open({ width: 844, height: 390 }, { hasTouch: true, isMobile: true }), cdp = await p.context().newCDPSession(p), [x, y] = await middle(p), send = (type, a, c) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: a, y: c }] });
+  await send("touchStart", x, y); await p.waitForTimeout(250); for (let i = 1; i <= 15; i++) { await send("touchMove", x - i * 12, y - i * 4); await p.waitForTimeout(16); } await p.waitForTimeout(250); ok("touch: a finger carries it", (await cat(p)).carried); await send("touchEnd"); await p.waitForTimeout(1000); ok("touch: it lands", (await cat(p)).y === 0); await p.close();
+};
+const calm = async () => {
+  const p = await open({ width: 1440, height: 810 }, { reducedMotion: "reduce" }), a = await cat(p); await p.waitForTimeout(1500); const s = await cat(p); ok("reduced motion: it stays put", s.x === a.x && s.doing === a.doing); const c = await carry(p, [900, 640]); await p.mouse.up(); await p.waitForTimeout(150); ok("reduced motion: still carried and set down", c.lifted && (await cat(p)).y === 0); await p.close();
+};
+await Promise.all([desktop(), box()]); await Promise.all([touch(), calm()]); await b.close(); process.exit(bad ? 1 : 0);

@@ -7,8 +7,8 @@ import {
   Camera, Color, DepthTexture, DoubleSide, GLSL3, Mesh, NearestFilter, NoBlending, Object3D, PerspectiveCamera, Scene, ShaderMaterial, Texture, UnsignedIntType, WebGLRenderer, WebGLRenderTarget, type Material,
 } from "three";
 
-/** What a surface is, so each style can decide how to draw it. */
-export const KIND = { empty: 0, white: 1, skin: 2, eye: 3, black: 4, accent: 5, grey: 6, metal: 7 } as const;
+/** What a surface is, so each style can decide how to draw it. A sprite keeps its own flat colours; to styles that do not know it, it is metal of part 1. */
+export const KIND = { empty: 0, white: 1, skin: 2, eye: 3, black: 4, accent: 5, grey: 6, metal: 7, sprite: 15 } as const;
 export type Kind = keyof typeof KIND;
 
 const BY_NAME: Record<string, Kind> = {
@@ -27,15 +27,21 @@ function recorder(source: Tagged): ShaderMaterial {
   const kind = (source.userData.kind as Kind | undefined) ?? BY_NAME[source.name] ?? "white", id = nextId; nextId = (nextId % 250) + 1;
   const m = new ShaderMaterial({
     glslVersion: GLSL3, blending: NoBlending, side: source.side ?? DoubleSide, vertexColors: source.vertexColors,
-    defines: source.map ? { HAS_MAP: "" } : {},
-    uniforms: { uColor: { value: source.color ?? new Color("#fff") }, uMap: { value: source.map ?? null }, uId: { value: id / 255 }, uKind: { value: (KIND[kind] + 8 * partOf(source.name)) / 32 } },
+    defines: { ...(source.map && { HAS_MAP: "" }), ...(source.userData.ids && { HAS_IDS: "" }) }, // `ids`: merged pieces carry their own number, so outlines between them stay
+    uniforms: { uColor: { value: source.color ?? new Color("#fff") }, uMap: { value: source.map ?? null }, uId: { value: id / 255 }, uKind: { value: (KIND[kind] + 8 * (kind === "sprite" ? 0 : partOf(source.name))) / 32 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <morphtarget_pars_vertex>
       #include <skinning_pars_vertex>
       out vec3 vN; out vec2 vMap; out vec3 vTint;
+      #ifdef HAS_IDS
+        in float aId; flat out float vId;
+      #endif
       void main() {
         vMap = uv; vTint = vec3(1.);
+        #ifdef HAS_IDS
+          vId = aId;
+        #endif
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           vTint = color.rgb;
         #endif
@@ -62,13 +68,20 @@ function recorder(source: Tagged): ShaderMaterial {
       layout(location = 0) out vec4 gAlbedo; layout(location = 1) out vec4 gNormal;
       in vec3 vN; in vec2 vMap; in vec3 vTint;
       uniform vec3 uColor; uniform sampler2D uMap; uniform float uId, uKind;
+      #ifdef HAS_IDS
+        flat in float vId;
+      #endif
       void main() {
         vec3 c = uColor * vTint;
         #ifdef HAS_MAP
           c *= texture(uMap, vMap).rgb;
         #endif
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-        gAlbedo = vec4(sqrt(c), uId); gNormal = vec4(n * .5 + .5, uKind);
+        float id = uId;
+        #ifdef HAS_IDS
+          id = vId;
+        #endif
+        gAlbedo = vec4(sqrt(c), id); gNormal = vec4(n * .5 + .5, uKind);
       }`,
   });
   source.addEventListener("dispose", () => { m.dispose(); cache.delete(source); });

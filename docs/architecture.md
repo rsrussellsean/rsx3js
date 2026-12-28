@@ -34,7 +34,7 @@ src/journey/        progress.ts, Stage.tsx, transitions.ts, quality.ts
 src/worlds/home/    Workstation, orbit.ts, camera.ts, Hud
 src/worlds/about/   Village, Bubbles, Slash
 src/worlds/projects/ Museum, Frames, Painter, ProjectDialog
-src/worlds/contact/ ContactWorld, room, garden, camera (close-up, box view and the blend), dreamer, kit, MenuBoard; cafeSound.ts to come
+src/worlds/contact/ ContactWorld, room (shell, fireplace corner, his table), parlour (piano, counter, guest tables), garden, camera (close-up, box view and the blend), dreamer, kit, MenuBoard; cafeSound.ts to come
 src/styles3d/       anime.ts, paint.ts, pixel.ts
 src/components/avatar/  kept, plus outfits.ts (kimono, painter, hoodie) and acts.ts
 
@@ -67,7 +67,7 @@ src/components/avatar/  kept, plus outfits.ts (kimono, painter, hoodie) and acts
 
 ## Build order
 
-Each step ends with something Russell can look at, and stops for his approval. On 2026-12-27 he moved Contact ahead of the unfinished worlds: its scene is at `/look-test/contact`; the close-up is approved, the box view awaits approval, and it is not yet in the page.
+Each step ends with something Russell can look at, and stops for his approval. On 2026-12-27 he moved Contact ahead of the unfinished worlds: its scene is at `/look-test/contact`; the close-up is approved, the furnished box view awaits approval, and it is not yet in the page.
 
 1. **Install the zip and correct it.** Done 2026-12-23, awaiting approval. The whole page works with stand-in pictures.
 2. **Look proof.** In `/look-test`: the avatar in his kimono drawing the katana, at finished quality, plus rough painter and café versions.
@@ -96,7 +96,7 @@ Each step ends with something Russell can look at, and stops for his approval. O
 - **Unit tests (Vitest):** scroll-to-world mapping, shortest-way camera blend from any angle, forward then backward returning the same state, content completeness.
 - **Browser tests (Playwright, extending `scripts/e2e.mjs`):** Home usable with no intro; full 360° drag; scroll down and back restores the angle; swipes on a phone; top-bar jumps; overlay open, Esc and focus return; copy email; every project link; reduced motion; WebGL off; a missing model file.
 - **Pictures:** `scripts/scenes.mjs` at fixed scroll points (add width and height for other screens), compared with the approved look at each step.
-- **Café:** `scripts/contact.mjs` uses it like a visitor (click, type, send, fail, four screen sizes, reduced motion) against the dev server. `scripts/cafe-box.mjs` does the same for the box view and prints frame times.
+- **Café:** `scripts/contact.mjs` uses it like a visitor (click, type, send, fail, four screen sizes, reduced motion) against the dev server. `scripts/cafe-box.mjs` does the same for the box view and prints frame times. `scripts/cafe-cat.mjs` picks up, carries, drops and pets the cat by mouse and touch.
 - **Speed:** `gputime.mjs`, `loadtime.mjs` and Lighthouse against the targets, plus one real phone.
 - **Every step:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e`.
 

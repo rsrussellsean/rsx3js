@@ -7,13 +7,15 @@ import { undress } from "@/components/avatar/outfits";
 import { CAFE, PixelStyle } from "@/styles3d/pixel";
 import { newPose, type Frame } from "@/styles3d/screen";
 import { dreamerPose, type Mood } from "./dreamer";
+import { Cat, GRIP } from "./cat";
 import { aimCamera, clampTurn, isTall } from "./camera";
 import { buildGarden } from "./garden";
 import { art } from "./kit";
-import { BOARD, buildRoom, CUP, SEAT, TABLE } from "./room";
+import { AIR, topAt } from "./roam";
+import { BOARD, buildRoom, CUP, FACING, SEAT, TABLE } from "./room";
 
 /** He is built a little smaller than life here, so his table and stool are too. */
-const SIZE = 0.86, LIFT = TABLE - 0.66 * SIZE, FACING = -0.34;
+const SIZE = 0.86, LIFT = TABLE - 0.66 * SIZE;
 /** Seconds from the close-up to the box view. */
 const FLIGHT = 1.4;
 export const FPS = 10;
@@ -23,20 +25,25 @@ export interface Spot { x: number; y: number; w: number; h: number }
 export interface Layout { board: Spot | null; him: Spot; cup: Spot }
 
 export class ContactWorld {
-  readonly scene = new Scene(); readonly camera = new PerspectiveCamera(22, 1, 0.5, 260); readonly style = new PixelStyle(CAFE);
-  private garden = buildGarden(); private room = buildRoom(); private wear = new Dreamer(); private seat = new Group(); private laptop: Object3D | null = null; private letter: Mesh;
+  readonly scene = new Scene(); readonly camera = new PerspectiveCamera(22, 1, 0.5, 260); /** One set of picture buffers for each view, so the zoom never stops to make new ones. */
+  private near = this.pixels(270, 3); private wide = this.pixels(480, 2);
+  private garden = buildGarden(); private room = buildRoom(); private cat = new Cat(); private wear = new Dreamer(); private seat = new Group(); private laptop: Object3D | null = null; private letter: Mesh;
   private drawn = -1; private shape = ""; private last: Record<Act, number> = { wave: -99, steam: -99, type: -99, send: -99 }; private woke = 0; private shoes: [MeshStandardMaterial, Color][] = [];
   zoom = 0; turn = 0; private goal = 0; private spin = 0; private turned = false; private before = -1; private busy = false; private warm = false;
   /** Called when the camera comes to rest, so the HTML can be laid out again. */
   onRest: () => void = () => {};
+  /** Called with the cat's place in the picture whenever it is drawn again, or null when it is out of view. */
+  onCat: (s: Spot | null) => void = () => {};
   calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   constructor() {
-    const { scene, garden, room, seat, style } = this; style.lines = 270; style.dither = 0.012; style.rich = 1.06; style.warmBlacks = 0.12; style.reach = 45; scene.fog = new Fog("#0a1238", 400, 900); scene.background = new Color("#0a1238");
-    scene.add(garden.near, garden.far, room.world, new AmbientLight("#4a4478", 0.35));
+    const { scene, garden, room, seat } = this; scene.fog = new Fog("#0a1238", 400, 900); scene.background = new Color("#0a1238");
+    scene.add(garden.near, garden.far, room.world, this.cat.group, new AmbientLight("#4a4478", 0.35));
     seat.position.set(SEAT[0], LIFT, SEAT[2]); seat.rotation.y = FACING; seat.scale.setScalar(SIZE); scene.add(seat);
     this.letter = new Mesh(new PlaneGeometry(0.3, 0.2), new MeshBasicMaterial({ side: DoubleSide, map: art(24, 16, (dot) => { dot(0, 0, 24, 16, "#2c171b"); dot(1, 1, 22, 14, "#fff1d6"); for (let i = 0; i < 10; i++) { dot(1 + i, 1 + i * 0.8, 2, 1, "#a5623a"); dot(21 - i, 1 + i * 0.8, 2, 1, "#a5623a"); } dot(10, 7, 4, 4, "#0088ff"); }) })); this.letter.visible = false; this.letter.userData.unlined = true; scene.add(this.letter);
   }
+  private pixels(lines: number, over: number) { return Object.assign(new PixelStyle(CAFE), { lines, over, dither: 0.012, rich: 1.06, warmBlacks: 0.12, reach: 62 }); }
+  private get style() { return this.zoom > 0.5 ? this.wide : this.near; }
   /** The laptop model arrives once loaded. */
   place(laptop: Object3D) { this.laptop = laptop; laptop.position.set(0, 0.6835, 0.43);  this.seat.add(laptop); this.drawn = -1;
     // The logo on the lid is enlarged until its letters survive at this size.
@@ -44,7 +51,7 @@ export class ContactWorld {
 
   enter(a: AvatarHandle) {
     undress(a.group, Dreamer.hides); this.seat.add(a.group); a.group.position.set(0, 0, 0); a.group.rotation.set(0, 0, 0); a.group.add(this.wear.group); this.drawn = -1; this.shoes = [];
-    a.group.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /^(Shoe|Sole)$/.test(m.name) && !this.shoes.some(([x]) => x === m)) { this.shoes.push([m, m.color.clone()]); m.color.set(m.name === "Shoe" ? "#e6e9f2" : "#b9c0d4"); } });
+    a.group.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /^(Shoe|Sole|Shirt)$/.test(m.name) && !this.shoes.some(([x]) => x === m)) { this.shoes.push([m, m.color.clone()]); m.color.set(m.name === "Shoe" ? "#e6e9f2" : m.name === "Sole" ? "#b9c0d4" : "#101116"); } });
   }
   leave(a: AvatarHandle) { a.group.remove(this.wear.group); undress(a.group, null); for (const [m, c] of this.shoes) m.color.copy(c); }
   /** Something the visitor did, at world time `t`. */
@@ -52,7 +59,7 @@ export class ContactWorld {
 
   private mood(t: number): Mood {
     const pulse = (from: number, hold: number) => ease(t, from, from + 0.35) * (1 - ease(t, from + hold, from + hold + 0.5)), { wave, type, send } = this.last, hello = Math.max(pulse(wave, 1.9), pulse(send + 1.3, 3.2));
-    const reply = t - type < 0.9 ? 1 : 0, quiet = t - this.woke, cycle = quiet % 15, gaze = reply || quiet < 5 ? 0 : ease(cycle, 7, 7.8) * (1 - ease(cycle, 12.5, 13.2));
+    const reply = t - type < 0.9 ? 1 : 0, quiet = t - this.woke, cycle = quiet % 15, gaze = this.calm || reply || quiet < 5 ? 0 : ease(cycle, 7, 7.8) * (1 - ease(cycle, 12.5, 13.2));
     return { wave: hello, gaze: gaze * (1 - hello), reply };
   }
 
@@ -74,7 +81,24 @@ export class ContactWorld {
     const p = new Vector3(), at = (x: number, y: number, z: number) => { p.set(x, y, z).project(camera); return [p.x / 2 + 0.5, 0.5 - p.y / 2]; }, metre = (x: number, y: number, z: number) => 1 / (2 * Math.tan((camera.fov * Math.PI) / 360) * -p.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).z);
     const spot = (x: number, y: number, z: number, sw: number, sh: number): Spot => { const [cx, cy] = at(x, y, z), m = metre(x, y, z), fw = (sw * m) / camera.aspect, fh = sh * m; return { x: cx - fw / 2, y: cy - fh / 2, w: fw, h: fh }; };
     const bw = BOARD.w / 2 - 0.1, bh = BOARD.h / 2 - 0.1, corners = [[-bw, -bh], [bw, -bh], [-bw, bh], [bw, bh]].map(([x, y]) => at(BOARD.x + x, BOARD.y + y, BOARD.z)), xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]), x = Math.min(...xs), y = Math.min(...ys);
-    return { board: isTall(w, h) && zoom === 0 ? null : { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, him: spot(SEAT[0] - 0.05, 1.55, SEAT[2], 1.15, 1.9), cup: spot(CUP[0], CUP[1] + 0.16, CUP[2], 0.62, 0.62) };
+    return { board: isTall(w, h) && zoom === 0 ? null : { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, him: spot(SEAT[0] - 0.05, LIFT + 1.12, SEAT[2], 1.15, 1.9), cup: spot(CUP[0], CUP[1] + 0.16, CUP[2], 0.62, 0.62) };
+  }
+
+  /** Carry the cat by the scruff to this point of the picture (fractions from the top left). Over the floor it follows the floor; higher up it is lifted against the back of the room. */
+  carry(px: number, py: number) {
+    const { camera } = this, eye = camera.position, ray = new Vector3(px * 2 - 1, 1 - py * 2, 0.5).unproject(camera).sub(eye), p = new Vector3(), on = (k: number) => p.copy(eye).addScaledVector(ray, k); let grip = GRIP + 0.08;
+    for (let i = 0; i < 3; i++) {
+      const down = ray.y < -1e-4 ? (grip - eye.y) / ray.y : Infinity; on(Math.min(down, 1e4)); let k = down;
+      if (p.z < AIR.z0) k = Math.min(k, (AIR.z0 - eye.z) / ray.z); if (this.zoom > 0.5 && p.x < AIR.x0 && ray.x < 0) k = Math.min(k, (AIR.x0 - eye.x) / ray.x);
+      on(k); p.x = Math.max(AIR.x0, Math.min(AIR.x1, p.x)); p.z = Math.max(AIR.z0, Math.min(AIR.z1, p.z)); grip = GRIP + 0.08 + topAt(p.x, p.z);
+    }
+    this.cat.brain.hold(p.x, Math.max(grip, Math.min(3, p.y)) - GRIP, p.z, Math.atan2(eye.x - p.x, eye.z - p.z) - 0.3);
+  }
+  letGo() { const { brain } = this.cat; brain.release(); if (this.calm) { for (let i = 0; i < 20; i++) brain.step(0.1); this.drawn = -1; } }
+  petCat() { if (!this.calm) this.cat.brain.pet(); }
+  private seeCat() {
+    const { camera, cat } = this, { x, y, z, carried } = cat.brain, p = new Vector3(x, y + (carried ? 0.48 : 0.27), z), m = 1 / (2 * Math.tan((camera.fov * Math.PI) / 360) * -p.clone().applyMatrix4(camera.matrixWorldInverse).z); p.project(camera);
+    const w = (0.62 * m) / camera.aspect, h = (carried ? 1.05 : 0.66) * m, cx = p.x / 2 + 0.5, cy = 0.5 - p.y / 2; this.onCat(carried || (cx > w / 2 && cx < 1 - w / 2 && cy > 0 && cy < 1) ? { x: cx, y: cy, w, h } : null);
   }
 
   /** Move the camera on; true while it is on its way. */
@@ -87,9 +111,8 @@ export class ContactWorld {
   }
   /** What shows, how fine the pixels are, and which way the halos face, for this camera. */
   private dressView() {
-    const { zoom, camera, garden, room, style } = this, away = Math.min(1, zoom / 0.45), fog = this.scene.fog as Fog;
-    garden.base.visible = zoom > 0; garden.far.visible = zoom < 0.45; fog.near = mix(400, 44, Math.sqrt(away)); fog.far = mix(900, 50, Math.sqrt(away)); room.sign.visible = zoom > 0;
-    style.lines = zoom > 0.5 ? 400 : 270; style.over = zoom > 0.5 ? 2 : 3;
+    const { zoom, camera, garden, room } = this, away = Math.min(1, zoom / 0.45), fog = this.scene.fog as Fog;
+    garden.base.visible = zoom > 0; garden.far.visible = zoom < 0.45; fog.near = mix(400, 60, Math.sqrt(away)); fog.far = mix(900, 70, Math.sqrt(away)); room.sign.visible = zoom > 0; room.air.color.set("#9a90c4").lerp(new Color("#ffd9a8"), away * 0.55); room.air.intensity = mix(0.85, 1.35, away);
     const to = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion); for (const m of [...room.halos, ...garden.halos]) { m.quaternion.copy(camera.quaternion); m.position.copy(m.userData.at).addScaledVector(to, m.userData.front); }
   }
 
@@ -97,20 +120,22 @@ export class ContactWorld {
     const held = Math.floor(t * FPS + 1e-4) / FPS, shape = `${out.w}x${out.h}`; const resized = shape !== this.shape, moving = this.travel(this.before < 0 ? 0 : Math.min(0.1, Math.max(0, t - this.before))); this.before = t;
     if (resized || moving) { this.layout(out.w, out.h); this.dressView(); this.shape = shape; } if (resized) this.drawn = -1; if (this.room.sign.userData.ready) { this.room.sign.userData.ready = false; this.drawn = -1; }
     // Between drawings the last picture is simply shown again, which costs almost nothing.
-    const redraw = held !== this.drawn, fresh = redraw || moving, scene = this.scene, camera = this.camera;
+    const { cat } = this; cat.brain.close = this.zoom < 0.5; const lively = cat.brain.lively; if (this.calm && !lively) cat.rest(t); else cat.live(lively ? t : held);
+    const redraw = held !== this.drawn, fresh = redraw || moving || lively, scene = this.scene, camera = this.camera;
     if (redraw) {
-      this.drawn = held; const s = this.calm ? 0 : held; a.show(dreamerPose(this.calm ? 0.4 : held, this.mood(held))); newPose(gl); this.wear.update(a.rig); this.garden.update(s + 20);
+      this.drawn = held; const s = this.calm ? 0 : held; a.show(dreamerPose(this.calm ? 0.4 : held, this.mood(held))); newPose(gl); this.wear.update(a.rig); this.garden.update(s + 20); this.room.burn(s);
       const M = new Matrix4(), { steam, halos } = this.room, hot = 1 - ease(held, this.last.steam + 1.6, this.last.steam + 3) * ease(held, this.last.steam, this.last.steam + 0.2), n = steam.count, extra = held - this.last.steam < 3 ? hot : 0;
-      for (let i = 0; i < n; i++) { const k = ((this.calm ? 0.3 : s) * 0.32 + (i >> 1) / (n / 2)) % 1, side = i % 2 ? 1 : -1, size = i % 10 > 7 ? 0 : (0.75 + 0.35 * Math.sin(k * Math.PI)) * (1 - ease(k, 0.75, 1)) * (1 + extra * 0.35); M.makeScale(size, size * 1.2, 1).setPosition(CUP[0] + 0.12 + side * (0.03 + extra * 0.02) + Math.sin(k * 9 + side * 0.5 - s * 1.5) * (0.012 + k * 0.04), CUP[1] + 0.12 + k * (0.34 + extra * 0.4), CUP[2] + 0.16); steam.setMatrixAt(i, M); } steam.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < n; i++) { const k = ((this.calm ? 0.3 : s) * 0.32 + (i >> 1) / (n / 2)) % 1, side = i % 2 ? 1 : -1, size = i % 10 > 5 ? 0 : 0.6 * (0.75 + 0.35 * Math.sin(k * Math.PI)) * (1 - ease(k, 0.75, 1)) * (1 + extra * 0.35); M.makeScale(size, size * 1.2, 1).setPosition(CUP[0] + 0.12 + side * (0.03 + extra * 0.02) + Math.sin(k * 9 + side * 0.5 - s * 1.5) * (0.012 + k * 0.04), CUP[1] + 0.12 + k * (0.34 + extra * 0.4), CUP[2] + 0.16); steam.setMatrixAt(i, M); } steam.instanceMatrix.needsUpdate = true;
       const flick = this.calm ? 1 : 0.97 + 0.03 * Math.sin(held * 5.3) * Math.sin(held * 2.1); halos.forEach((m) => { (m.material as MeshBasicMaterial).opacity = m.userData.o * flick; });
       const go = (held - this.last.send) / 1.3; this.letter.visible = go >= 0 && go < 1 && !this.calm; if (this.letter.visible) { const k = ease(go); this.letter.position.set(mix(BOARD.x, 0.7, k), mix(BOARD.y - 0.5, TABLE + 0.35, k) + Math.sin(k * Math.PI) * 0.55, mix(0.5, SEAT[2] + 0.4, k)); this.letter.rotation.z = Math.sin(go * 9) * 0.22; this.letter.scale.setScalar(1 - ease(go, 0.8, 1) * 0.6); }
     }
+    if (redraw || lively) cat.update(this.calm ? 2 : held); if (fresh) this.seeCat();
     // The first picture also draws the box view once, unseen, so the first zoom out has nothing left to prepare.
     if (!this.warm) { this.warm = true; const { zoom } = this; this.zoom = 1 - Math.round(zoom); this.layout(out.w, out.h); this.dressView(); this.style.render({ gl, scene, camera, time: t, out }, true); this.zoom = zoom; this.layout(out.w, out.h); this.dressView(); }
     // The camera moving changes no shadows, so they are only drawn again when he moves.
-    const shadows = gl.shadowMap, auto = shadows.autoUpdate; shadows.autoUpdate = false; if (redraw) shadows.needsUpdate = true;
+    const shadows = gl.shadowMap, auto = shadows.autoUpdate; shadows.autoUpdate = false; if (redraw || lively) shadows.needsUpdate = true;
     this.style.render({ gl, scene, camera, time: t, out }, fresh); shadows.autoUpdate = auto;
     if (this.busy && !moving) this.onRest(); this.busy = moving;
   }
-  dispose() { this.style.dispose(); this.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && !m.userData.keep) m.geometry.dispose(); }); }
+  dispose() { this.near.dispose(); this.wide.dispose(); this.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && !m.userData.keep) m.geometry.dispose(); }); }
 }

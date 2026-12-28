@@ -21,6 +21,9 @@ Settled choices, what is still needed, and what the build has taught us.
 | EzSign | Left out until Russell sends screenshots. Its address is a company sign-in page, so never link it | Russell |
 | Contact | Pixel-art café on a snowy night (replaces the sunset room) | Russell, 2026-12-23 |
 | Contact views | Close-up by default, zoom-out button to a turnable box; box stays pixel art, on a snowy garden base | Russell, 2026-12-27 |
+| Café layout | Fireplace corner, piano, long counter (standing room behind it) and three guest tables, after his picture; the form frame hangs between fireplace and piano | Russell, 2026-12-27 |
+| Café furniture | One table size and one chair for everyone, him included; only the low table by the fire differs | Russell, 2026-12-28 |
+| Café cat | Kept in its own flat colours (`kind: "sprite"`), because the café palette turns black fur navy | Russell, 2026-12-28 |
 | Painted avatar | Painted from scratch as clean line art with layered colour, not filtered 3D | Russell asked for a redo |
 | Resume | Copy without phone number or home area | Russell |
 | Outfit | Changes per world: bomber, kimono, painter's clothes, hoodie with glasses and headphones | Russell, 2026-12-23 |
@@ -52,6 +55,6 @@ Nothing blocks steps 2–4.
 - **Sharpness decides the anime speed:** on an RX 570 at 1440 x 810, 19 ms a frame at 1.5 times size, 12 at 1.25, 6 at 1. `src/styles3d/pace.ts` caps drawing at 60 a second and lowers sharpness only if the computer falls behind. Without the cap a 120 Hz screen stalled for 50 ms at a time.
 - **The ink style is no longer shown** in `/look-test`. Its files stay until the step 7 clean-up.
 - **The café is redrawn ten times a second** and the last picture is shown again in between, so a large scene costs little. While the camera moves it is redrawn every frame, but he and the shadows still change ten times a second.
-- **The café draws the box view once, unseen, at load.** Without that the first zoom out froze for half a second. Still scenery is merged by paint (`Kit.merge`), which took slow redraws from about 42 ms to under 9.
+- **The café draws the box view once, unseen, at load.** Without that the first zoom out froze for half a second. Still scenery is merged (`Kit.merge`): plain colours go into the corners of one shape, and each piece keeps its own number (`aId`) because the pixel style outlines wherever that number changes.
 - **The close-up does not tilt its camera.** It stands far right and shifts the picture (`setViewOffset`), so uprights stay upright and the window wall opens up. The far village lines up only from there and is hidden once the camera leaves.
 - **Small light things vanish in pixel art** against a light background or below one art pixel (about 0.013 m at the bar). Check steam, logos and snow at full size.

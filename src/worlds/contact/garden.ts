@@ -3,14 +3,16 @@
  * `far` is the village behind it, which only lines up from the close-up: each piece is placed by where it appears
  * in that picture (metres on the back wall) and how far off it stands.
  */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from "three";
-import { EYE } from "./camera";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, ExtrudeGeometry, Shape, Vector2, Vector3 } from "three";
+import { EYE, ROOM } from "./camera";
 import { art, flecks, Kit, range, rnd, tone } from "./kit";
 
 const SNOW = "#d3e4fa", SHADE = "#8db0e6", GOLD = "#ffd06a", AMBER = "#ffab45", FRAME = "#3a2030";
 /** The snowy strip outside the window wall. */
-export const BASE = { x0: -3.4, x1: 6.6, z0: -1.1, z1: 7 } as const;
-export const GARDEN = { x0: -3.2, x1: -0.18, z0: -0.9, z1: 5.9 } as const;
+export const BASE = { x0: -3.4, x1: ROOM.w + 1.3, z0: -3.3, z1: ROOM.d + 1.6 } as const;
+/** How much of each front corner is cut away. */
+const CUT = 1.95;
+export const GARDEN = { x0: -3.2, x1: -0.18, z0: -3.1, z1: ROOM.d + 0.2 } as const;
 
 function gable(w: number, h: number, d: number) {
   const a = -w / 2, b = w / 2, f = d / 2, k = -d / 2, g = new BufferGeometry();
@@ -22,7 +24,7 @@ export const disc = () => (round ??= art(48, 48, (dot) => { for (let y = 0; y < 
 
 export function buildGarden() {
   const near = new Group(), far = new Group(), kit = new Kit(true), yard = new Kit(true);
-  const halos: Mesh[] = [], halo = (x: number, y: number, z: number, r: number, o: number, front: number) => { const m = new Mesh(new PlaneGeometry(r * 2, r * 2), new MeshBasicMaterial({ color: "#ff9a35", alphaMap: disc(), transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.userData = { unlined: true, at: m.position.clone(), front }; halos.push(m); near.add(m); };
+  const halos: Mesh[] = [], halo = (x: number, y: number, z: number, r: number, o: number, front: number, home = near) => { const m = new Mesh(new PlaneGeometry(r * 2, r * 2), new MeshBasicMaterial({ color: "#ff9a35", alphaMap: disc(), transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.userData = { unlined: true, at: m.position.clone(), front }; halos.push(m); home.add(m); };
   /** Stand something at picture position `fx`, `away` metres from the eye; its units are picture metres. */
   const stage = (fx: number, away: number, turn = 0) => { const g = new Group(), k = away / EYE.z; g.position.set(EYE.x + (fx - EYE.x) * k, 0, EYE.z - away); g.scale.setScalar(k); g.rotation.y = turn; kit.group.add(g); return g; };
 
@@ -60,11 +62,11 @@ export function buildGarden() {
       for (const ring of [0, 1]) range(n - ring * 3).forEach((k) => { const a = ((k + (i + ring) * 0.37) / (n - ring * 3)) * Math.PI * 2, j = rnd(i * 40 + k + ring * 20, seed), q = r * (ring ? 0.58 : 0.95), py = y + (ring ? h * 0.045 : -r * 0.12) + (j - 0.5) * h * 0.022, s = h * 0.03 * (1.2 - v * 0.5) * (0.8 + j * 0.5), px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q; const low = yard.ball([px, py - s * 0.75, pz], s, j > 0.5 ? "#2c4594" : "#4568b8"), cap = yard.ball([px, py, pz], s, j > 0.55 ? "#ffffff" : j > 0.25 ? SNOW : "#a3c1ee"); low.scale.set(1.35, 0.8, 1.35); cap.scale.set(1.35, 0.62, 1.35); }); });
     yard.cone([x, h * 0.95, z], h * 0.04, h * 0.14, "#ffffff", {}, 7);
   };
-  pine(-1.72, 0.2, 2.85, 1); pine(-2.8, 0.9, 2.45, 2); pine(-1.2, -0.45, 1.75, 3); pine(-2.5, 3.9, 2.1, 4);
+  pine(-1.75, -0.2, 3.1, 1); pine(-2.5, 1.2, 2.7, 2); pine(-0.95, -1.6, 2.2, 3); pine(-2.3, 4.4, 2.5, 4); pine(-1.5, 6.4, 1.9, 5);
   range(18).forEach((i) => { const m = yard.ball([-0.6 - rnd(i, 1) * 2.4, 0.04, GARDEN.z0 + 0.3 + rnd(i, 2) * (deep - 0.6)], 0.2 + rnd(i, 3) * 0.2, i % 3 ? SNOW : "#a3c1ee"); m.scale.set(1.3, 0.65, 1.1); });
-  const kit2 = (g: Group, s: number) => yard.box([0, 1.385 * s, 0], [0.09 * s, 0.12 * s, 0.18 * s], "#fff1b8", { glow: 1 }, undefined, g);
-  const lamp = (x: number, z: number, s: number) => { const g = new Group(), dark = "#15183a", box = (y: number, w: number, h: number, c: string, look = {}) => yard.box([0, y * s, 0], [w * s, h * s, w * s], c, look, undefined, g); g.position.set(x, 0, z); g.scale.set(0.58, 1, 0.58); yard.group.add(g); box(0.65, 0.05, 1.3, dark); box(0.06, 0.15, 0.12, dark); box(1.26, 0.13, 0.03, dark); box(1.39, 0.16, 0.21, "#ffa63e", { glow: 1 }); kit2(g, s); for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) yard.box([a * 0.085 * s, 1.39 * s, b * 0.085 * s], [0.022 * s, 0.22 * s, 0.022 * s], dark, {}, undefined, g); box(1.51, 0.23, 0.04, dark); box(1.56, 0.15, 0.05, SNOW); halo(x, 1.39 * s, z, 0.3 * s, 0.35, 0.16); halo(x, 1.39 * s, z, 0.17 * s, 0.35, 0.18); };
-  lamp(-0.86, 0.9, 1.25); lamp(-1.36, 1.5, 1.2); lamp(-1.5, 2.05, 1.14); lamp(-1.6, 4.6, 1.16);
+  const kit2 = (g: Group, s: number, to: Kit) => to.box([0, 1.385 * s, 0], [0.09 * s, 0.12 * s, 0.18 * s], "#fff1b8", { glow: 1 }, undefined, g);
+  const lamp = (x: number, z: number, s: number, to = yard, home = near) => { const g = new Group(), dark = "#15183a", box = (y: number, w: number, h: number, c: string, look = {}) => to.box([0, y * s, 0], [w * s, h * s, w * s], c, look, undefined, g); g.position.set(x, 0, z); g.scale.set(0.58, 1, 0.58); to.group.add(g); box(0.65, 0.05, 1.3, dark); box(0.06, 0.15, 0.12, dark); box(1.26, 0.13, 0.03, dark); box(1.39, 0.16, 0.21, "#ffa63e", { glow: 1 }); kit2(g, s, to); for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) to.box([a * 0.085 * s, 1.39 * s, b * 0.085 * s], [0.022 * s, 0.22 * s, 0.022 * s], dark, {}, undefined, g); box(1.51, 0.23, 0.04, dark); box(1.56, 0.15, 0.05, SNOW); halo(x, 1.39 * s, z, 0.3 * s, 0.35, 0.16, home); halo(x, 1.39 * s, z, 0.17 * s, 0.35, 0.18, home); };
+  lamp(-1.05, 1.0, 1.25); lamp(-1.2, 2.5, 1.2); lamp(-0.95, 5.4, 1.2);
   // A bare branch reaching past the glass, snow lying along the top
   const twigs = yard;
   const grow = (a: Vector3, angle: number, len: number, r: number, deep: number, seed: number) => {
@@ -73,24 +75,37 @@ export function buildGarden() {
   };
   grow(new Vector3(-2.75, 2.25, 2.6), 0.62, 1.0, 0.075, 4, 1); twigs.bar(new Vector3(-2.95, 0, 2.6), new Vector3(-2.75, 2.25, 2.6), 0.13, "#241b3c", {}, 0.08); grow(new Vector3(-2.8, 1.9, 2.6), 0.15, 0.7, 0.05, 3, 3);
   // ---- The base of the box, seen only once the camera leaves the close-up
-  const base = new Group(), slab = new Kit(true), { x0, x1, z0, z1 } = BASE, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, sx = x1 - x0, sz = z1 - z0;
+  const base = new Group(), slab = new Kit(true), { x0, x1, z0, z1 } = BASE, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
   const brick = art(120, 40, (dot) => { dot(0, 0, 120, 40, "#7d8198"); for (let r = 0; r < 3; r++) for (let c = -1; c < 4; c++) { const x = c * 40 + (r % 2) * 20, y = r * 14; dot(x, y, 39, 13, ["#7d8198", "#6c7088", "#8c90a6"][(r * 2 + c + 3) % 3]); dot(x, y, 39, 1, "#a4a8ba"); dot(x + 39, y, 1, 14, "#4a4c62"); dot(x, y + 13, 40, 1, "#4a4c62"); } });
-  slab.box([mx, -0.34, mz], [sx, 0.46, sz], "#ffffff", { map: brick }); slab.box([mx, -0.09, mz], [sx + 0.12, 0.09, sz + 0.12], "#9498ac"); slab.box([mx, -0.6, mz], [sx - 0.2, 0.08, sz - 0.2], "#2b2c3c");
-  slab.box([(x0 + GARDEN.x1) / 2, -0.045, mz], [GARDEN.x1 - x0 - 0.02, 0.09, sz - 0.04], SNOW); // snow over the whole window side
-  for (const [x, z, w, d] of [[2.86, 5.63, 6.1, 0.06], [5.93, 2.7, 0.06, 5.9]]) slab.box([x, -0.03, z], [w, 0.09, d], "#5e3a2a");
+  // The base is a slab with its two front corners cut away
+  const outline = (grow: number): [number, number][] => { const l = x0 - grow, r = x1 + grow, b = z0 - grow, f = z1 + grow, k = grow * 0.42; return [[l + 1, b], [r - 1, b], [r, b + 1], [r, f - CUT - k], [r - CUT - k, f], [l + CUT + k, f], [l, f - CUT - k], [l, b + 1]]; };
+  const plate = (points: [number, number][], y: number, h: number, c: string, map?: ReturnType<typeof art>) => { const g = new ExtrudeGeometry(new Shape(points.map(([x, z]) => new Vector2(x, -z))), { depth: h, bevelEnabled: false }); if (map) { const uv = g.getAttribute("uv"); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.6, uv.getY(i) / 0.533); } slab.mesh(g, c, [0, y, 0], map ? { map } : {}, [-Math.PI / 2, 0, 0]); };
+  plate(outline(0), -0.57, 0.46, "#ffffff", brick); plate(outline(0.06), -0.135, 0.09, "#9498ac"); plate(outline(-0.1), -0.64, 0.08, "#2b2c3c");
+  plate([[x0 + 0.02, z0 + 1], [x0 + 1, z0 + 0.02], [GARDEN.x1, z0 + 0.02], [GARDEN.x1, z1 - 0.02], [x0 + CUT, z1 - 0.02], [x0 + 0.02, z1 - CUT]], -0.09, 0.09, SNOW); // snow over the whole window side
+  for (const [x, z, w, d] of [[ROOM.w / 2 - 0.09, ROOM.d + 0.03, ROOM.w + 0.2, 0.06], [ROOM.w + 0.03, ROOM.d / 2 - 0.1, 0.06, ROOM.d + 0.3]]) slab.box([x, -0.03, z], [w, 0.09, d], "#5e3a2a");
   // Paving round the two open sides, with snow drifted along its outer edge
-  range(9).forEach((i) => slab.box([0.35 + i * 0.7, -0.035, 6.3], [0.66, 0.03, 1.2], i % 2 ? "#8c90a6" : "#7d8198")); range(8).forEach((i) => slab.box([6.25, -0.035, 0.05 + i * 0.78], [0.56, 0.03, 0.74], i % 2 ? "#7d8198" : "#8c90a6"));
+  range(15).forEach((i) => slab.box([0.35 + i * 0.7, -0.035, ROOM.d + 0.7], [0.66, 0.03, 1.2], i % 2 ? "#8c90a6" : "#7d8198")); range(11).forEach((i) => slab.box([ROOM.w + 0.4, -0.035, 0.05 + i * 0.78], [0.56, 0.03, 0.74], i % 2 ? "#7d8198" : "#8c90a6"));
   const drift = (x: number, z: number, i: number, r: number) => { const m = slab.ball([x, -0.03, z], r * (0.75 + rnd(i, 31) * 0.6), i % 4 ? SNOW : "#a3c1ee"); m.scale.set(1.35, 0.5, 1.35); };
-  range(34).forEach((i) => drift(x0 + 0.1 + i * (sx / 34), z1 - 0.1 - rnd(i, 32) * 0.12, i, 0.19)); range(26).forEach((i) => drift(x1 - 0.08 - rnd(i, 33) * 0.08, z0 + 0.1 + i * (sz / 26), i, 0.15)); range(20).forEach((i) => drift(x0 + 0.12, z0 + 0.2 + i * (sz / 20), i, 0.17)); range(9).forEach((i) => drift(5.95 + rnd(i, 1) * 0.5, -0.5 - rnd(i, 2) * 0.4, i, 0.2)); range(16).forEach((i) => drift(-0.2 + i * 0.42, z0 + 0.35, i, 0.24));
+  const rim = outline(-0.12); rim.forEach(([ax, az], e) => { const [bx, bz] = rim[(e + 1) % rim.length], n = Math.round(Math.hypot(bx - ax, bz - az) / 0.3); range(n).forEach((i) => drift(ax + ((bx - ax) * i) / n + (rnd(i, e + 32) - 0.5) * 0.08, az + ((bz - az) * i) / n + (rnd(i, e + 40) - 0.5) * 0.08, i + e, 0.19)); });
   // Clipped bushes in wooden planters at the front corners
   const planter = (x: number, z: number, w: number) => { slab.box([x, 0.12, z], [w, 0.28, 0.34], "#7a4e34"); slab.box([x, 0.27, z], [w + 0.05, 0.05, 0.39], "#a5683e"); range(Math.round(w * 9)).forEach((i) => { const px = x - w / 2 + 0.08 + rnd(i, x + 9) * (w - 0.16), pz = z + (rnd(i, x + 10) - 0.5) * 0.22, py = 0.36 + rnd(i, x + 11) * 0.1; const b = slab.ball([px, py, pz], 0.11, i % 2 ? "#2f6644" : "#4b8f42"); b.scale.y = 0.85; if (i % 2) { const c = slab.ball([px, py + 0.08, pz], 0.085, SNOW); c.scale.y = 0.5; } else slab.berry(new Vector3(px + 0.05, py + 0.04, pz + 0.09), 0.026); }); };
-  planter(1.75, 6.55, 1.3); planter(4.75, 6.55, 1.3);
-  const glow = new Mesh(new PlaneGeometry(24, 24), new MeshBasicMaterial({ color: "#2c4594", alphaMap: disc(), transparent: true, opacity: 0.55, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(mx, -0.66, mz); glow.userData.unlined = true;
-  pine(-2.5, 6.0, 1.75, 6); lamp(-0.85, 6.35, 1.35);
+  planter(4.3, ROOM.d + 0.72, 1.75); planter(7.9, ROOM.d + 0.72, 1.75);
+  // Snowy shrubs, bare berry bushes and stones, thickest at the cut corners
+  const shrub = (x: number, z: number, r: number, seed: number) => range(Math.round(r * 60)).forEach((i) => { const a = i * 2.4, v = i / (r * 60), q = r * Math.sqrt(1 - v * v) * 0.95, px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, py = v * r * 1.25 + 0.05, s = r * 0.26 * (0.8 + rnd(i, seed) * 0.4); slab.ball([px, py, pz], s, i % 3 ? "#24553a" : "#2f6b3c"); if (rnd(i, seed + 1) > 0.34) { const c = slab.ball([px, py + s * 0.55, pz], s * 0.92, i % 4 ? "#ffffff" : SNOW); c.scale.y = 0.55; } else if (i % 2) slab.berry(new Vector3(px + Math.cos(a) * s, py, pz + Math.sin(a) * s), 0.03); });
+  const twiggy = (x: number, z: number, h: number, seed: number) => range(7).forEach((i) => { const a = i * 0.9 + seed, lean = 0.18 + rnd(i, seed) * 0.3, foot = new Vector3(x, 0, z), tip = new Vector3(x + Math.cos(a) * h * lean, h * (0.7 + rnd(i, seed + 1) * 0.3), z + Math.sin(a) * h * lean); slab.bar(foot, tip, 0.022, "#5a3240", {}, 0.012); range(4).forEach((k) => { const at = foot.clone().lerp(tip, 0.45 + k * 0.18), out = at.clone().add(new Vector3(Math.cos(a + k * 2) * 0.13, 0.1, Math.sin(a + k * 2) * 0.13)); slab.bar(at, out, 0.012, "#7a4450", {}, 0.008); slab.ball([out.x, out.y, out.z], 0.032, k % 2 ? "#ffffff" : "#d0342f"); }); });
+  const stone = (x: number, z: number, r: number) => { const m = slab.ball([x, r * 0.3, z], r, "#4a4c62"); m.scale.set(1.25, 0.8, 1); const c = slab.ball([x, r * 0.72, z], r * 0.92, SNOW); c.scale.set(1.2, 0.5, 0.95); };
+  const F = ROOM.d; shrub(-0.75, F + 0.25, 0.42, 21); twiggy(-1.35, F - 0.25, 0.95, 3); stone(1.35, F + 1.05, 0.26); twiggy(-0.25, F + 0.95, 1.0, 5); shrub(10.6, F + 0.75, 0.62, 25); twiggy(9.55, F + 0.85, 1.1, 7); twiggy(11.55, F + 0.1, 0.9, 9); stone(9.95, F + 1.1, 0.24);
+  const glow = new Mesh(new PlaneGeometry(36, 32), new MeshBasicMaterial({ color: "#2c4594", alphaMap: disc(), transparent: true, opacity: 0.55, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(mx, -0.66, mz); glow.userData.unlined = true;
+  lamp(-1.0, F - 0.9, 1.45); lamp(0.35, F + 0.75, 1.3, slab, base); lamp(9.15, F + 0.6, 1.3, slab, base);
+  // Trees rising behind the back wall
+  pine(0.9, -2.0, 4.6, 11); pine(3.7, -1.95, 4.9, 12); pine(4.9, -2.2, 3.9, 13); pine(8.4, -1.95, 4.9, 14); pine(9.8, -2.1, 4.1, 15); pine(11.7, -1.6, 3.2, 16); pine(-2.75, -1.7, 3.5, 17); pine(-2.7, 6.6, 2.3, 18);
+  const bare = (x: number, z: number, h: number, seed: number) => { twigs.bar(new Vector3(x, 0, z), new Vector3(x + 0.08, h, z), 0.13, "#241b3c", {}, 0.09); for (const s of [-1, 1]) grow(new Vector3(x + 0.08, h - 0.05, z), Math.PI / 2 + s * 0.42, 0.85, 0.08, 3, seed + s); };
+  bare(6.7, -1.9, 3.6, 5); bare(11.5, -2.3, 3.5, 9); bare(2.2, -2.3, 3.7, 12);
+  slab.box([(GARDEN.x1 + x1) / 2, -0.045, (z0 - 0.2) / 2], [x1 - GARDEN.x1, 0.09, -z0 - 0.24], SNOW);
   base.add(slab.finish(), glow); near.add(base);
   near.add(yard.finish()); far.add(kit.finish()); for (const w of [near, far]) w.traverse((o) => { o.castShadow = o.receiveShadow = false; });
 
   // Snow falls over the garden only; the far layer belongs to the village
-  const layers = [{ to: near, n: 170, s: 0.034, x0: GARDEN.x0, x1: GARDEN.x1 - 0.1, z0: GARDEN.z0, z1: GARDEN.z1, h: 4.6, v: 0.5 }, { to: far, n: 200, s: 0.07, x0: -30, x1: -4, z0: -30, z1: -12, h: 13, v: 1 }].map((l, i) => ({ ...l, i, m: flecks(l.n, l.s, "#ffffff") })), M = new Matrix4(); for (const l of layers) l.to.add(l.m);
+  const layers = [{ to: near, n: 150, s: 0.034, x0: 0, x1: ROOM.w + 1, z0: GARDEN.z0, z1: -0.4, h: 5.6, v: 0.5 }, { to: near, n: 190, s: 0.034, x0: GARDEN.x0, x1: GARDEN.x1 - 0.1, z0: GARDEN.z0, z1: GARDEN.z1, h: 4.6, v: 0.5 }, { to: far, n: 200, s: 0.07, x0: -30, x1: -4, z0: -30, z1: -12, h: 13, v: 1 }].map((l, i) => ({ ...l, i, m: flecks(l.n, l.s, "#ffffff") })), M = new Matrix4(); for (const l of layers) l.to.add(l.m);
   return { near, far, base, halos, update(t: number) { for (const { n, x0, x1, z0, z1, h, v, m, i } of layers) { for (let k = 0; k < n; k++) { M.makeTranslation(x0 + rnd(k, i + 1) * (x1 - x0) + Math.sin(t * 0.6 + k) * 0.05, h - ((rnd(k, i + 2) * h + t * v * (0.7 + rnd(k, i + 3) * 0.6)) % h), z0 + rnd(k, i + 4) * (z1 - z0)); m.setMatrixAt(k, M); } m.instanceMatrix.needsUpdate = true; } } };
 }

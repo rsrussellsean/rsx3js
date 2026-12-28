@@ -28,7 +28,7 @@ function Shot({ avatar, wires, place }: { avatar: React.RefObject<AvatarHandle |
 
 export default function ContactShot() {
   const avatar = useRef<AvatarHandle | null>(null), wires = useRef<Wires>({ acts: [], world: null }), [on, set] = useState(false), [layout, place] = useState<Layout | null>(null), [box, setBox] = useState(false), act = useCallback((a: Act) => { wires.current.acts.push(a); }, []);
-  const view = useMemo<View>(() => ({ look: (b) => wires.current.world?.look(b), turnBy: (d) => wires.current.world?.turnBy(d), glide: (s) => wires.current.world?.glide(s) }), []);
+  const view = useMemo<View>(() => ({ look: (b) => wires.current.world?.look(b), turnBy: (d) => wires.current.world?.turnBy(d), glide: (s) => wires.current.world?.glide(s), carry: (x, y) => wires.current.world?.carry(x, y), letGo: () => wires.current.world?.letGo(), pet: () => wires.current.world?.petCat(), follow: (f) => { if (wires.current.world) wires.current.world.onCat = f; } }), []);
   useEffect(() => { const f = requestAnimationFrame(() => { set(true); setBox(new URLSearchParams(location.search).get("view") === "box"); }); return () => cancelAnimationFrame(f); }, []);
   return (
     <main style={{ position: "fixed", inset: 0, background: "#0a1238" }}>

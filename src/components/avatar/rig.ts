@@ -27,6 +27,8 @@ export interface Pose {
   handR: HandTarget; handL: HandTarget; face: Face;
   /** Secondary motion for hair and jacket hem, in metres. */
   sway: Triple;
+  /** Where seated feet rest, moved from the standing spot, in metres. Out is away from the other foot. */
+  feet?: { out: number; down: number; forward: number };
 }
 
 const RAD = Math.PI / 180, A35 = 35 * RAD;
@@ -95,7 +97,7 @@ export class Rig {
     const head = euler([pose.head[0] + pose.neck[0], pose.head[1] + pose.neck[1], pose.head[2] + pose.neck[2]]); this.place("head", head);
 
     this.arm("R", pose.handR, chest, pose.shoulderR); this.arm("L", pose.handL, chest, pose.shoulderL);
-    this.leg("R", pelvis); this.leg("L", pelvis); this.face(pose.face, head);
+    this.leg("R", pelvis, pose.feet); this.leg("L", pelvis, pose.feet); this.face(pose.face, head);
   }
 
   private limb(upper: string, lower: string, root: Vector3, mid: Vector3, end: Vector3, pole: Vector3, restPole: Vector3) {
@@ -136,9 +138,10 @@ export class Rig {
   }
 
   /** Feet never leave the floor; the legs solve to them. */
-  private leg(s: Side, pelvis: Quaternion) {
+  private leg(s: Side, pelvis: Quaternion, feet?: Pose["feet"]) {
     const th = this.j("thigh" + s), hips = this.j("hips"), foot = this.j("foot" + s);
     const start = th.restP.clone().sub(hips.restP).applyQuaternion(pelvis).add(hips.p), ankle = foot.restP.clone(), pole = new Vector3(s === "R" ? -0.12 : 0.12, 0.1, 1);
+    if (feet) ankle.add(new Vector3(s === "R" ? -feet.out : feet.out, -feet.down, feet.forward));
     const knee = solveTwoBone(start, ankle, pole, this.lengths["thigh" + s], this.lengths["shin" + s]);
     const [du, dl] = this.limb("thigh" + s, "shin" + s, start, knee, ankle, pole, pole);
     this.place("thigh" + s, du); this.place("shin" + s, dl); this.place("foot" + s, new Quaternion());

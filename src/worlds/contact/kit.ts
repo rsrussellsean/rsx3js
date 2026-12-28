@@ -32,6 +32,9 @@ export interface Tone { map?: Texture; glow?: number; rough?: number; metal?: nu
 /** Shade a colour toward black (k < 1) or white (k > 1). */
 export const tone = (c: string, k: number) => { const x = new Color(c); if (k < 1) x.multiplyScalar(k * k); else x.lerp(new Color("#d3e4fa"), k - 1); return `#${x.getHexString()}`; };
 
+/** Every colour in a merged shape keeps a number of its own, so the pixel style still outlines it. */
+let piece = 0;
+
 export class Kit {
   /** `plain`: colours are used as given, with darker sides and lighter tops. For the street, which the room's lamps must not touch. */
   constructor(private plain = false) {}
@@ -53,7 +56,7 @@ export class Kit {
   }
   rod(at: At, r: number, h: number, color: string, tone?: Tone, r2 = r, turn?: At, sides = 16, to?: Object3D) { return this.mesh(new CylinderGeometry(r2, r, h, sides), color, at, tone, turn, to); }
   cone(at: At, r: number, h: number, color: string, tone?: Tone, sides = 16) { return this.mesh(new ConeGeometry(r, h, sides), color, at, tone); }
-  ball(at: At, r: number, color: string, tone?: Tone, squash = 1) { const m = this.mesh(new SphereGeometry(r, 14, 10), color, at, tone); m.scale.y = squash; return m; }
+  ball(at: At, r: number, color: string, tone?: Tone, squash = 1) { const m = this.mesh(new SphereGeometry(r, this.plain ? 9 : 14, this.plain ? 6 : 10), color, at, tone); m.scale.y = squash; return m; }
   ring(at: At, r: number, thick: number, color: string, turn?: At, tone?: Tone) { return this.mesh(new TorusGeometry(r, thick, 8, 24), color, at, tone, turn); }
   /** A straight round bar between two points. */
   bar(a: Vector3, b: Vector3, r: number, color: string, tone?: Tone, r2 = r) { const m = this.rod([0, 0, 0], r, a.distanceTo(b), color, tone, r2, undefined, 6); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize()); return m; }
@@ -88,18 +91,26 @@ export class Kit {
     if (this.berries.length) { const b = new InstancedMesh(new SphereGeometry(1, 8, 6), this.paint("#d0342f", { rough: 0.4 }), this.berries.length); this.berries.forEach((m, i) => b.setMatrixAt(i, m)); b.frustumCulled = false; this.group.add(b); }
     this.merge(); return this.group;
   }
-  /** Everything still that shares a paint becomes one mesh: the same picture in far fewer draws. */
+  /** Everything still becomes a handful of meshes: plain colours are painted into the corners of one shape, prints and glows keep their own paint. */
   private merge() {
-    const lots = new Map<string, { paint: Material; cast: boolean; receive: boolean; parts: BufferGeometry[] }>(), gone: Mesh[] = []; this.group.updateMatrixWorld(true);
+    const lots = new Map<string, { paint: Material; cast: boolean; receive: boolean; unlined: boolean; parts: BufferGeometry[] }>(), gone: Mesh[] = [], shared = new Map<string, Material>(), numbers = new Map<Material, number>(); this.group.updateMatrixWorld(true);
+    /** The paint a piece is drawn with, and the colour to put into the piece itself when that paint is shared. */
+    const common = (m: Material): [Material, Color | null] => {
+      const s = m as MeshStandardMaterial; if (s.map || (s.emissive && s.emissive.getHex())) return [m, null];
+      const key = this.plain ? "plain" : `${s.roughness}|${s.metalness}`; let c = shared.get(key); if (!c) shared.set(key, (c = this.plain ? new MeshBasicMaterial({ vertexColors: true }) : new MeshStandardMaterial({ vertexColors: true, roughness: s.roughness, metalness: s.metalness }))); c.userData.ids = true; return [c, s.color];
+    };
     this.group.traverse((o) => {
-      const m = o as Mesh; if (!m.isMesh || (m as InstancedMesh).isInstancedMesh || m.userData.unlined) return; gone.push(m);
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); if (!g.getAttribute("uv")) g.setAttribute("uv", new BufferAttribute(new Float32Array(g.getAttribute("position").count * 2), 2));
-      const add = (paint: Material, part: BufferGeometry) => { const key = `${paint.uuid}${m.castShadow}${m.receiveShadow}`; let lot = lots.get(key); if (!lot) lots.set(key, (lot = { paint, cast: m.castShadow, receive: m.receiveShadow, parts: [] })); lot.parts.push(part); };
-      if (!Array.isArray(m.material)) { add(m.material, g); return; }
-      for (const { start, count, materialIndex } of m.geometry.groups) { const part = new BufferGeometry(); for (const n of ["position", "normal", "uv"]) { const a = g.getAttribute(n); part.setAttribute(n, new BufferAttribute((a.array as Float32Array).slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize)); } add(m.material[materialIndex ?? 0], part); }
+      const m = o as Mesh; if (!m.isMesh || (m as InstancedMesh).isInstancedMesh) return; gone.push(m);
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+      const add = (paint: Material, start: number, count: number) => {
+        const [use, color] = common(paint), part = new BufferGeometry(); for (const [n, size] of [["position", 3], ["normal", 3], ["uv", 2]] as const) { const from = g.getAttribute(n); part.setAttribute(n, new BufferAttribute(from ? (from.array as Float32Array).slice(start * size, (start + count) * size) : new Float32Array(count * size), size)); }
+        if (color) { const c = new Float32Array(count * 3); for (let i = 0; i < count; i++) color.toArray(c, i * 3); part.setAttribute("color", new BufferAttribute(c, 3)); let id = numbers.get(paint); if (!id) numbers.set(paint, (id = (piece++ % 250) + 1)); part.setAttribute("aId", new BufferAttribute(new Float32Array(count).fill(id / 255), 1)); }
+        const unlined = !!m.userData.unlined, key = `${use.uuid}${m.castShadow}${m.receiveShadow}${unlined}`; let lot = lots.get(key); if (!lot) lots.set(key, (lot = { paint: use, cast: m.castShadow, receive: m.receiveShadow, unlined, parts: [] })); lot.parts.push(part);
+      };
+      if (Array.isArray(m.material)) for (const { start, count, materialIndex } of m.geometry.groups) add(m.material[materialIndex ?? 0], start, count); else add(m.material, 0, g.getAttribute("position").count); g.dispose();
     });
     for (const m of gone) { m.removeFromParent(); m.geometry.dispose(); }
-    for (const { paint, cast, receive, parts } of lots.values()) { for (const p of parts) { p.clearGroups(); for (const n of Object.keys(p.attributes)) if (!["position", "normal", "uv"].includes(n)) p.deleteAttribute(n); } const m = new Mesh(mergeGeometries(parts), paint); m.castShadow = cast; m.receiveShadow = receive; this.group.add(m); for (const p of parts) p.dispose(); }
+    for (const { paint, cast, receive, unlined, parts } of lots.values()) { const m = new Mesh(mergeGeometries(parts), paint); m.castShadow = cast; m.receiveShadow = receive; if (unlined) m.userData.unlined = true; this.group.add(m); for (const p of parts) p.dispose(); }
   }
 }
 export const GREENS = ["#2f6b3c", "#4b8f42", "#7fb548", "#24553a"];
