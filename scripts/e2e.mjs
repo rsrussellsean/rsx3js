@@ -1,49 +1,59 @@
-// Browser checks on the production build (npm run build first). Email is always blocked.
+// Browser checks on the production build (npm run build first). Real email is never sent: every request to EmailJS is answered here.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
-const PORT = 4188, URL_ = `http://localhost:${PORT}/`, server = await serve(PORT); mkdirSync(".shots", { recursive: true });
+const PORT = Number(process.env.PORT ?? 4188), URL_ = `http://localhost:${PORT}/`, server = await serve(PORT); mkdirSync(".shots", { recursive: true });
 const args = ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], b = await chromium.launch({ channel: "chrome", args });
 // React Three Fiber itself still uses the class three has deprecated; nothing in this project can silence it.
 const UPSTREAM = /THREE\.Clock: This module has been deprecated/;
 let bad = 0; const ok = (name, pass, note = "") => { if (!pass) bad++; console.log(`${pass ? "PASS" : "FAIL"}  ${name}${note !== "" ? "  (" + note + ")" : ""}`); };
 const open = async (o = {}, path = "", br = b) => {
-  const ctx = await br.newContext({ viewport: { width: 1280, height: 720 }, ...o.ctx }); if (o.seen) await ctx.addInitScript(() => localStorage.setItem("rsx-intro-seen", "1"));
-  const p = await ctx.newPage(); p.logs = []; p.mail = 0;
+  const ctx = await br.newContext({ viewport: { width: 1280, height: 720 }, ...o.ctx }), p = await ctx.newPage(); p.logs = []; p.mail = 0; p.setDefaultTimeout(9000);
   p.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !UPSTREAM.test(m.text())) p.logs.push(m.text().slice(0, 200)); }); p.on("pageerror", (e) => p.logs.push("PAGE " + e.message.slice(0, 200)));
-  await p.route(/emailjs\.com/, (r) => { p.mail++; return r.abort(); }); if (o.route) await o.route(p); await p.goto(URL_ + path); return p;
+  await p.route(/emailjs\.com/, (r) => { p.mail++; return o.mail === "ok" ? r.fulfill({ status: 200, body: "OK" }) : r.abort(); }); if (o.route) await o.route(p); await p.goto(URL_ + path); return p;
 };
-const live = (p) => p.evaluate(() => { const h = document.getElementById("home"), r = h.getBoundingClientRect(), cta = h.querySelector("a[href='#work']"), c = cta.getBoundingClientRect(), hit = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2); return !document.getElementById("rsx-intro") && !document.querySelector("#site").inert && getComputedStyle(h).visibility === "visible" && Math.abs(r.x) < 1 && (hit === cta || cta.contains(hit)); });
-// Wait for it to appear first: before the page wakes up there is no intro to be gone.
-const gone = async (p, ms) => { await p.waitForSelector("#rsx-intro", { timeout: ms }); await p.waitForSelector("#rsx-intro", { state: "detached", timeout: ms }); };
+const at = (p) => p.locator("nav [aria-current]").innerText();
+const live = (p) => p.waitForFunction(() => getComputedStyle(document.querySelector(".live")).opacity === "1", null, { timeout: 14000 }).then(() => true, () => false);
+const go = async (p, name) => { await p.click(`nav >> text="${name}"`); await p.waitForTimeout(350); };
+const part = async (name, run) => { try { await run(); } catch (e) { ok(name, false, e.message.split("\n")[0].slice(0, 160)); } };
 
-// 1. Full play, alone on the GPU, timed frame by frame.
-{
-  const t0 = Date.now(), p = await open(); await p.waitForSelector('#rsx-intro[data-ready="true"]', { timeout: 14000 }).catch(() => {}); const ready = Date.now() - t0;
-  const cv = await p.evaluate(() => { const c = document.querySelector("#rsx-intro canvas"); return [c?.width, c?.height]; }); console.log(`      canvas ${cv.join("x")}`);
-  const m = await p.evaluate(() => new Promise((done) => { const d = [], s = performance.now(); let l = s; const f = (n) => { d.push(n - l); l = n; if (document.getElementById("rsx-intro") && n - s < 20000) requestAnimationFrame(f); else { const c = d.slice(1).sort((a, z) => a - z); done({ secs: (l - s) / 1000, n: c.length, med: c[c.length >> 1], p95: c[Math.floor(c.length * 0.95)], max: c.at(-1), slow: c.filter((x) => x > 33).length }); } }; requestAnimationFrame(f); }));
-  ok("film loads and plays to the end", ready < 12000 && m.secs > 7 && m.secs < 9, `ready ${ready} ms, ran ${m.secs.toFixed(2)} s`);
-  console.log(`      frames ${m.n}, average ${(m.n / m.secs).toFixed(0)} fps, median ${m.med.toFixed(1)} ms, p95 ${m.p95.toFixed(1)} ms, worst ${m.max.toFixed(0)} ms, over 33 ms: ${m.slow}`);
-  ok("page is live after the film", await live(p)); ok("completion is remembered", (await p.evaluate(() => localStorage.getItem("rsx-intro-seen"))) === "1");
-  await p.reload(); await p.waitForTimeout(800); ok("return visit goes straight to the page", await live(p));
-  await p.click(".rsx-replay"); ok("replay restarts the film", !!(await p.waitForSelector('#rsx-intro[data-ready="true"]', { timeout: 14000 }).catch(() => null)));
-  await p.click(".intro-skip"); await p.waitForTimeout(100); ok("skip reveals the page at once", await live(p));
-  await p.waitForSelector("#rsx-intro", { state: "detached", timeout: 5000 }); await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(300); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
-  await p.click(".rsx-brand"); ok("clicking the RSX logo replays the film", !!(await p.waitForSelector('#rsx-intro[data-ready="true"]', { timeout: 14000 }).catch(() => null)));
-  await p.click(".intro-skip"); await p.waitForSelector("#rsx-intro", { state: "detached", timeout: 5000 }).catch(() => {});
-  await p.waitForTimeout(1500); ok("no 3D canvas left behind", (await p.locator("#rsx-intro canvas").count()) === 0); ok("console clean through play, replay and skip", p.logs.length === 0, p.logs.join(" | ")); await p.context().close();
-}
-// 2. The rest barely touch the GPU, so they run side by side.
-await Promise.all([
-  (async () => { const p = await open({ ctx: { reducedMotion: "reduce" } }); await p.waitForTimeout(800); ok("reduced motion skips the film", await live(p)); await p.context().close(); })(),
-  (async () => { const nb = await chromium.launch({ channel: "chrome", args: ["--disable-gpu", "--disable-3d-apis"] }), p = await open({}, "", nb); await p.waitForTimeout(1500); ok("no WebGL: page works without the film", await live(p)); await nb.close(); })(),
-  (async () => { const p = await open({ route: (q) => q.route("**/rsx-throne.glb", (r) => r.fulfill({ status: 404 })) }); const t = Date.now(); await gone(p, 14000).catch(() => {}); ok("missing model falls back to the page", await live(p), `${Date.now() - t} ms`); await p.context().close(); })(),
-  (async () => { const p = await open(); await p.waitForTimeout(150); await p.click(".intro-skip"); await p.waitForTimeout(100); ok("skip works while still loading", await live(p)); await p.context().close(); })(),
-  (async () => { const p = await open({ seen: true }); await p.waitForTimeout(500);
-    const dead = await p.evaluate(async () => { const out = []; for (const a of document.querySelectorAll("a[href]")) { const h = a.getAttribute("href"); if (h.startsWith("#")) { if (!document.querySelector(h)) out.push(h); } else if (h.startsWith("/")) { if (!(await fetch(h)).ok) out.push(h); } } return out; }); ok("every internal link resolves", dead.length === 0, dead.join(", "));
-    for (const [text, id] of [["Work", "work"], ["About", "about"], ["Contact", "contactPage"]]) { await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(300); await p.click(`nav.rsx-nav >> text="${text}"`); await p.waitForTimeout(1800); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, id); ok(`nav "${text}" scrolls to its section`, Math.abs(y) < 260, `${y.toFixed(0)} px`); }
-    await p.evaluate(() => { document.querySelectorAll("form input, form textarea").forEach((e) => { e.value = /email/.test(e.name) ? "test@example.com" : "test"; }); document.querySelector("form").requestSubmit(); }); await p.waitForTimeout(2500);
-    ok("contact form tries to send (blocked, nothing sent)", p.mail > 0, `${p.mail} blocked`); await p.context().close(); })(),
-  (async () => { for (const [n, w, h] of [["phone", 390, 844], ["tablet", 820, 1180]]) { const p = await open({ seen: true, ctx: { viewport: { width: w, height: h }, hasTouch: true, isMobile: true } }); await p.waitForTimeout(700); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(`${n}: page fits and is usable`, over <= 0 && (await live(p)), `overflow ${over} px`); await p.screenshot({ path: `.shots/page-${n}.png` }); await p.context().close(); } })(),
-]);
+// 1. Home alone on the GPU, so its frame rate means something.
+await part("Home", async () => {
+  const t0 = Date.now(), p = await open(); ok("name is readable before the 3D arrives", await p.locator("h1").isVisible());
+  ok("3D workstation appears", await live(p), `${Date.now() - t0} ms`);
+  const m = await p.evaluate(() => new Promise((done) => { const d = []; let l = performance.now(); const f = (n) => { d.push(n - l); l = n; if (d.length < 180) requestAnimationFrame(f); else { d.sort((a, z) => a - z); done([d[90], d[171]]); } }; requestAnimationFrame(f); }));
+  console.log(`      Home frames: median ${m[0].toFixed(1)} ms, p95 ${m[1].toFixed(1)} ms`);
+  const hint = p.locator(".rotateHint"); await p.mouse.move(640, 500); await p.mouse.down(); await p.mouse.move(820, 500, { steps: 6 }); await p.mouse.up();
+  ok("dragging turns the workstation", /reset/i.test(await hint.innerText())); await p.mouse.dblclick(640, 500); ok("double-click resets it", /drag/i.test(await hint.innerText()));
+  await p.screenshot({ path: ".shots/page-home.png" }); ok("console clean on Home", p.logs.length === 0, p.logs.join(" | ")); await p.context().close();
+});
+// 2. The rest share the machine.
+const jobs = [
+  () => part("menu", async () => { const p = await open(); for (const s of ["Projects", "About", "Contact", "Home"]) { await go(p, s); ok(`menu opens ${s} in one click`, (await at(p)) === s); } await p.context().close(); }),
+  () => part("scroll", async () => {
+    const p = await open(); const seen = [], step = () => p.evaluate(() => scrollBy({ top: innerHeight * 0.3, behavior: "instant" }));
+    for (let i = 0; i < 45; i++) { const s = await at(p); if (seen.at(-1) !== s) seen.push(s); await step(); await p.waitForTimeout(40); } ok("scrolling passes all four worlds in order", seen.join() === "Home,About,Projects,Contact", seen.join(" > "));
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(300); ok("scrolling back returns to Home", (await at(p)) === "Home"); ok("console clean through the scroll", p.logs.length === 0, p.logs.join(" | ")); await p.context().close();
+  }),
+  () => part("project window", async () => {
+    const p = await open(); await go(p, "Projects"); await p.click('[aria-label="View Likhenyo"]'); const d = p.locator("dialog.details"); ok("a frame opens its project", (await d.isVisible()) && /freelance marketplace/i.test(await d.innerText()));
+    ok("project links to the live site", (await d.locator("a").getAttribute("href")) === "https://likhenyo.vercel.app/"); await d.locator('[aria-label="Next screenshot"]').click(); ok("screenshots change", /2 \/ 3/.test(await d.innerText()));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok("Escape closes it and focus returns to the frame", !(await d.isVisible()) && (await p.evaluate(() => document.activeElement.getAttribute("aria-label"))) === "View Likhenyo");
+    await p.click(".cv"); ok("resume opens", /LibC Technologies/.test(await p.locator(".resumeSheet").innerText())); await p.context().close();
+  }),
+  ...["ok", "down"].map((mail) => () => part("form " + mail, async () => {
+    const p = await open({ mail }); await go(p, "Contact"); await p.fill('[name="name"]', "Test"); await p.fill('[name="email"]', "test@example.com"); await p.fill('[name="message"]', "Test"); await p.click(".send"); const s = p.locator('.board [role="status"]');
+    if (mail === "ok") { await s.getByText(/thanks/i).waitFor(); ok("contact form reports success (answered locally)", p.mail === 1); } else { await s.getByText(/email me directly/i).waitFor(); ok("a failed message offers direct email and keeps the text", (await p.inputValue('[name="message"]')) === "Test"); }
+    await p.context().close();
+  })),
+  () => part("reduced motion", async () => { const p = await open({ ctx: { reducedMotion: "reduce" } }); await go(p, "About"); ok("reduced motion: About is readable", await p.locator(".balloon").first().isVisible()); ok("reduced motion: nothing animates", (await p.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)) === 0); await p.context().close(); }),
+  () => part("no WebGL", async () => { const nb = await chromium.launch({ channel: "chrome", args: ["--disable-gpu", "--disable-3d-apis"] }), p = await open({}, "", nb); await p.waitForTimeout(700); ok("no WebGL: still picture and menu work", (await p.evaluate(() => getComputedStyle(document.querySelector(".poster")).opacity)) === "1"); await go(p, "Contact"); ok("no WebGL: contact reachable", await p.locator(".send").isVisible()); await nb.close(); }),
+  () => part("missing model", async () => { const p = await open({ route: (q) => q.route("**/rsx-throne.glb", (r) => r.fulfill({ status: 404 })) }); await p.waitForTimeout(3000); ok("missing model: still picture stays", (await p.evaluate(() => getComputedStyle(document.querySelector(".poster")).opacity)) === "1"); await p.context().close(); }),
+  () => part("old pages", async () => { const p = await open({}, "works/sereno/"); ok("old project page still works", await p.locator(".project-title", { hasText: "Sereno" }).waitFor().then(() => p.waitForFunction(() => /sereno/i.test(document.querySelector(".project-title").innerText))).then(() => true, () => false)); // its title fades in await p.goto(URL_ + "#work"); await p.waitForTimeout(500); ok("old /#work links open Projects", (await at(p)) === "Projects");
+    const dead = await p.evaluate(async () => { const out = []; for (const a of document.querySelectorAll("a[href^='/']")) if (!(await fetch(a.href)).ok) out.push(a.href); return out; }); ok("every internal link resolves", dead.length === 0, dead.join(", ")); await p.context().close(); }),
+  ...[["phone", 390, 844], ["tablet", 820, 1180]].map(([n, w, h]) => () => part(n, async () => { const p = await open({ ctx: { viewport: { width: w, height: h }, hasTouch: true, isMobile: true } }); await live(p); const wide = [];
+    for (const s of ["home", "about", "projects", "contact"]) { await p.evaluate((x) => { location.hash = x; }, s); await p.waitForTimeout(700); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(s); await p.screenshot({ path: `.shots/page-${n}-${s}.png` }); } ok(`${n}: no section is wider than the screen`, wide.length === 0, wide.join(", ")); await p.context().close(); })),
+];
+// Three at a time: ten 3D pages opened at once starve each other and time out while loading.
+await Promise.all([1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
 await b.close(); server.close(); console.log(bad ? `${bad} failed` : "all passed"); process.exit(bad ? 1 : 0);

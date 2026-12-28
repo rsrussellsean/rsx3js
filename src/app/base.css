@@ -1,0 +1,4 @@
+@import "tailwindcss";
+/* The new page's only global styles. The old portfolio's globals.css now loads with /works alone. */
+html, body { background: #05070b; }
+body { overflow-x: hidden; }
