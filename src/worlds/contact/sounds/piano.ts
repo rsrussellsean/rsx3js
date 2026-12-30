@@ -3,9 +3,9 @@ import { blank, level, TAU, type Samples } from "./shape";
 /** White keys on the café's little upright piano; 0 is the leftmost and lowest. */
 export const KEY_COUNT = 14;
 
-/** The notes a cat can play. The café music is in C major (chroma match 0.79, next best G major 0.69; moderate confidence: C and G are the strongest notes, F and B are weak), tuned about 35 cents flat of A=440. A C-major pentatonic (C D E G A) has no half-step clashes, so any random neighbours sound fine over it. */
+/** The notes a cat can play. The café music is in C major (chroma match 0.75, with E minor and A minor close behind) and tuned to A=440. A C-major pentatonic (C D E G A) has no half-step clashes, so any random neighbours sound fine over it. */
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
-const C4_HZ = 261.6256 * 2 ** (-35 / 1200);
+const C4_HZ = 261.6256;
 
 /** Pitch of a key, rising left to right; keys outside the keyboard use the nearest end. */
 export function keyHz(key: number): number {

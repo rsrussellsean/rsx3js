@@ -5,9 +5,9 @@ import { KEY_COUNT, piano } from "./sounds/piano";
 import { purr } from "./sounds/purr";
 import type { Samples } from "./sounds/shape";
 
-const FILE = "/worlds/cafe-music.mp3", FADE = 0.6;
-/** The file holds a little of the loop's end before it and of its start after it, so an MP3 decoder's padding never leaves a gap. */
-const LOOP = { from: 0.1, long: 2520050 / 44100 };
+const FILE = "/worlds/cafe-jazz.mp3", FADE = 0.6;
+/** Three bars at 72 BPM: ten seconds exactly. The file holds a little of the loop's end before it and of its start after it, so an MP3 decoder's padding never leaves a gap. */
+const LOOP = { from: 0.1, long: 10 };
 /** How loud each one is; the effects stay under the music. */
 const LOUD = { music: 0.4, fire: 0.35, purr: 0.3, piano: 0.17, mew: 0.16 };
 /** What the café has to say about sound, ten times a second: is the cat purring, and has it just struck a piano key? */
