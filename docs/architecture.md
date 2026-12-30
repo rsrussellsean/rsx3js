@@ -67,7 +67,7 @@ src/components/avatar/  kept, plus outfits.ts (kimono, painter, hoodie) and acts
 
 ## Build order
 
-Each step ends with something Russell can look at, and stops for his approval. On 2026-12-27 he moved Contact ahead of the unfinished worlds: its scene is at `/look-test/contact`; the close-up is approved, the furnished box view awaits approval, and it is not yet in the page.
+Each step ends with something Russell can look at, and stops for his approval. On 2026-12-27 he moved Contact ahead of the unfinished worlds: he approved it on 2026-12-30 and it is now in the page (`src/journey/Cafe.tsx`, `CafeScene.tsx`). It loads while the visitor is in Projects, its clock runs only while they are in the café, and without 3D the form lies on a still picture. `/look-test/contact` stays for testing.
 
 1. **Install the zip and correct it.** Done 2026-12-23, awaiting approval. The whole page works with stand-in pictures.
 2. **Look proof.** In `/look-test`: the avatar in his kimono drawing the katana, at finished quality, plus rough painter and café versions.

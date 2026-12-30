@@ -1,5 +1,5 @@
 /** Shared plumbing for full-screen style passes. */
-import { NoBlending, ShaderMaterial, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Scene } from "three";
+import { Camera, Mesh, NoBlending, PlaneGeometry, ShaderMaterial, WebGLRenderer, WebGLRenderTarget, type IUniform, type Scene } from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 export interface Frame { gl: WebGLRenderer; scene: Scene; camera: Camera; time: number; out: Out }
@@ -7,7 +7,7 @@ export interface Frame { gl: WebGLRenderer; scene: Scene; camera: Camera; time: 
 export interface Out { target: WebGLRenderTarget | null; x: number; y: number; w: number; h: number }
 export interface Style { render(f: Frame): void; dispose(): void }
 
-const quad = new FullScreenQuad();
+const quad = new FullScreenQuad(), sheet = new PlaneGeometry(2, 2).deleteAttribute("normal"); // three builds a different program for a shape with normals; the quad has none
 const VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 
 export const pass = (uniforms: Record<string, IUniform>, fragmentShader: string, defines: Record<string, string | number> = {}) =>
@@ -15,6 +15,10 @@ export const pass = (uniforms: Record<string, IUniform>, fragmentShader: string,
 
 export function draw(gl: WebGLRenderer, material: ShaderMaterial, target: WebGLRenderTarget | null) {
   gl.setRenderTarget(target); quad.material = material; quad.render(gl);
+}
+/** Start building a pass without waiting for it; resolves when it can be drawn. */
+export function prepare(gl: WebGLRenderer, material: ShaderMaterial, target: WebGLRenderTarget | null) {
+  gl.setRenderTarget(target); return gl.compileAsync(new Mesh(sheet, material), new Camera());
 }
 /** Point the renderer at an output rectangle. three's viewport is in CSS pixels, so undo its scaling. */
 export function drawTo(gl: WebGLRenderer, material: ShaderMaterial, o: Out) { aimAt(gl, o); quad.material = material; quad.render(gl); }

@@ -1,7 +1,7 @@
 "use client";
 import {Canvas,useFrame} from "@react-three/fiber";
 import {useTexture} from "@react-three/drei";
-import {Component,Suspense,useEffect,useRef,useMemo,type ReactNode} from "react";
+import {Suspense,useEffect,useRef,useMemo} from "react";
 import {MathUtils,PerspectiveCamera,Quaternion,Vector3,SRGBColorSpace,Group} from "three";
 import RsxAvatar from "@/components/avatar/RsxAvatar";
 import {Model} from "@/components/dev/look/props";
@@ -9,6 +9,7 @@ import {typingPose} from "@/components/dev/look/poses";
 import {screenFrame} from "@/animations/laptopTimeline";
 import {LAPTOP} from "@/config/introConfig";
 import {span,smooth} from "./progress";
+import SafeCanvas from "./SafeCanvas";
 
 export type Orbit={angle:number,height:number,velocity:number,react:number,x:number,y:number,enter:number,reduce:boolean};
 const screen=screenFrame({position:new Vector3(0,.6835,.4),rotation:new Quaternion(),open:LAPTOP.openAngle,screen:1});
@@ -64,12 +65,6 @@ function Room({sample,ready}:Controls){
  }}/>
  </group>
  </>;
-}
-class SafeCanvas extends Component<{children:ReactNode;fail:()=>void},{failed:boolean}>{
- state={failed:false};
- static getDerivedStateFromError(){return {failed:true}}
- componentDidCatch(){this.props.fail()}
- render(){return this.state.failed?null:this.props.children}
 }
 export default function Station({sample,active,ready,fail}:Controls & {active:boolean;fail:()=>void}){
  return <SafeCanvas fail={fail}><Canvas gl={{alpha:true,antialias:true}} dpr={[1,1.55]} frameloop={active?"always":"never"} camera={{fov:30,position:[0,1.61,4.17],near:.025,far:35}}>

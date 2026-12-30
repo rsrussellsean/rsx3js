@@ -4,7 +4,7 @@
  * One extra pass records them, whatever materials the scene uses.
  */
 import {
-  Camera, Color, DepthTexture, DoubleSide, GLSL3, Mesh, NearestFilter, NoBlending, Object3D, PerspectiveCamera, Scene, ShaderMaterial, Texture, UnsignedIntType, WebGLRenderer, WebGLRenderTarget, type Material,
+  BackSide, Camera, Color, DepthTexture, DoubleSide, FrontSide, GLSL3, Mesh, MeshDepthMaterial, NearestFilter, NoBlending, Object3D, PerspectiveCamera, Scene, ShaderMaterial, Texture, UnsignedIntType, WebGLRenderer, WebGLRenderTarget, type Material,
 } from "three";
 
 /** What a surface is, so each style can decide how to draw it. A sprite keeps its own flat colours; to styles that do not know it, it is metal of part 1. A window is a sprite the page behind can show through. */
@@ -88,6 +88,18 @@ function recorder(source: Tagged): ShaderMaterial {
   cache.set(source, m); return m;
 }
 
+/** three draws shadows with a plain depth material facing the other way. Build those the same way, so the first shadow does not freeze the page. */
+export function prepareShadows(gl: WebGLRenderer, scene: Scene, camera: Camera, target: WebGLRenderTarget) {
+  const was: [Mesh, Material | Material[]][] = [], made = new Map<string, MeshDepthMaterial>();
+  scene.traverse((o) => {
+    const m = o as Mesh; if (!m.isMesh) return; const old = (Array.isArray(m.material) ? m.material[0] : m.material) as Tagged; if (!m.castShadow) return;
+    const side = old.side === FrontSide ? BackSide : old.side === BackSide ? FrontSide : DoubleSide, cut = old.map && old.alphaTest > 0 ? old.map : null, key = `${side}${!!cut}`; let d = made.get(key); if (!d) made.set(key, (d = new MeshDepthMaterial({ side, map: cut, alphaTest: cut ? old.alphaTest : 0 })));
+    was.push([m, m.material]); m.material = d;
+  });
+  const { fog } = scene; scene.fog = null; // shadows are drawn without fog
+  gl.setRenderTarget(target); const done = gl.compileAsync(scene, camera); scene.fog = fog; for (const [m, x] of was) m.material = x; return done;
+}
+
 export class GBuffer {
   readonly target: WebGLRenderTarget;
   private swapped: [Mesh, Material | Material[]][] = [];
@@ -116,6 +128,12 @@ export class GBuffer {
     scene.background = background; gl.shadowMap.autoUpdate = shadows; gl.setClearColor(this.clear, alpha);
     for (const [m, was] of this.swapped) m.material = was; for (const o of this.hidden) o.visible = true;
     this.swapped.length = 0; this.hidden.length = 0;
+  }
+  /** Start building every recorder without waiting; resolves when they can be drawn. */
+  prepare(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+    const was: [Mesh, Material | Material[]][] = [];
+    scene.traverse((o) => { const m = o as Mesh; if (!m.isMesh || o.userData.unlined) return; was.push([m, m.material]); m.material = recorder((Array.isArray(m.material) ? m.material[0] : m.material) as Tagged); });
+    gl.setRenderTarget(this.target); const done = gl.compileAsync(scene, camera); for (const [m, x] of was) m.material = x; return done;
   }
   dispose() { this.target.depthTexture?.dispose(); this.target.dispose(); }
 }

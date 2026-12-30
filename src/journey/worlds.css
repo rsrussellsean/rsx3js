@@ -6,7 +6,7 @@
 .viewport,.world,.mast,.dock{position:fixed;inset:0;overflow:hidden}
 .mast,.dock{height:var(--top);z-index:15;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:#05070bf5;overflow:visible}
 .mark{font:italic 900 34px/1 Arial,sans-serif!important;letter-spacing:-3px;transform:skew(-8deg);display:flex}.mark span{color:#4a99ff}
-.mast nav,.proceed,.sound,.links,.rotateHint,.cv,.heroActions,.frameNav,.slides,.direct{display:flex;align-items:center}
+.mast nav,.proceed,.dock .sound,.dock .links,.rotateHint,.cv,.heroActions,.frameNav,.slides{display:flex;align-items:center}
 .mast nav,.proceed{left:50%;transform:translateX(-50%);position:absolute}
 .mast nav{gap:clamp(25px,3.3vw,60px);font-size:15px;font-weight:500;height:100%}
 .mast nav a{color:#b5bcc8;position:relative;transition:color .2s}
@@ -15,14 +15,14 @@
 .journey .cv{border:1px solid #ffffff47;border-radius:30px;padding:11px 20px;gap:9px;font-size:14px;font-weight:550}
 .cv svg{width:17px;height:17px}.journey .cv:hover,.heroActions button:hover{background:#fff;color:#050608}
 .track{height:1px;width:100%;position:absolute;bottom:0;left:0;background:#ffffff1a}.track i{display:block;background:var(--blue);height:2px;box-shadow:0 0 8px #237fff}
-.journey .menu{display:none}
+.mast .menu{display:none}
 .dock{top:auto;height:var(--base);background:linear-gradient(transparent,#05070ba8);z-index:14}
 .journey:not(.world0) .dock{background:#060a10}
-.links{gap:20px}.links a{display:grid;place-items:center;padding:4px}.links a:hover,.dock button:hover,.rotateHint:hover{color:var(--blue)}
-.journey .proceed,.journey .sound,.journey .rotateHint,.hud small,.locale time{font:normal 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.09em;gap:11px}
+.dock .links{gap:20px}.dock .links a{display:grid;place-items:center;padding:4px}.dock .links a:hover,.dock button:hover,.rotateHint:hover{color:var(--blue)}
+.journey .proceed,.dock .sound,.journey .rotateHint,.hud small,.locale time{font:normal 12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.09em;gap:11px}
 .proceed i{border:1.5px solid #b9cadd;border-radius:12px;width:15px;height:23px;display:block;position:relative}.proceed i:before{content:"";position:absolute;left:5px;top:4px;background:#75baff;width:3px;height:6px;border-radius:4px;animation:hint 1.9s infinite}
 @keyframes hint{65%,100%{transform:translateY(7px);opacity:0}}
-.sound span{display:flex;align-items:center;gap:3px}.sound i{background:#59a7ff;width:2px}.sound b{font-weight:normal}.sound[aria-pressed=true] i{animation:beat .7s ease-in-out infinite alternate}@keyframes beat{to{transform:scaleY(.2)}}
+.dock .sound span{display:flex;align-items:center;gap:3px}.dock .sound i{background:#59a7ff;width:2px}.dock .sound b{font-weight:normal}.dock .sound[aria-pressed=true] i{animation:beat .7s ease-in-out infinite alternate}@keyframes beat{to{transform:scaleY(.2)}}
 .world{background:#03060b}.world:not(.landing){top:var(--top);bottom:var(--base)}
 .landing{background:radial-gradient(ellipse 56% 47% at 50% 67%,#103575 0%,#081834 47%,transparent 90%),linear-gradient(#05070b,#03050a 48%,#070d18 80%,#04070c)}
 .constellation{position:absolute;inset:var(--top) var(--pad) var(--base);background:linear-gradient(90deg,#8093be18 1px,transparent 1px) 0 0/16.666% 100%,linear-gradient(#8093be14 1px,transparent 1px) 0 0/100% 25%;border-right:1px solid #8093be18;border-bottom:1px solid #8093be18}
@@ -44,7 +44,7 @@
 .journey .heroActions button:first-child{background:#267bff;border-color:#267bff;color:white;font-weight:600;box-shadow:0 4px 28px #1578ff27}.journey .heroActions button:first-child:hover{background:#0a58d6}
 .journey .rotateHint{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);z-index:5;color:#bbd4f3;white-space:nowrap}
 .journey .rotateHint svg{color:#69afff;width:28px}
-.anime,.panelArt,.dialogues,.museum,.paintroom,.exhibit,.coffee,.cafeArt,.leaves{position:absolute;inset:0}
+.anime,.panelArt,.dialogues,.museum,.paintroom,.exhibit,.leaves{position:absolute;inset:0}
 .aboutWorld{background:transparent}.panelArt{background:url(/worlds/anime.webp) center 35%/cover;transform-origin:50% 38%}
 .balloon{font:clamp(22px,min(2.3vw,4.7vh),50px)/1.03 Banger,sans-serif;letter-spacing:.035em;color:#111;text-align:center;background:white;border:4px solid #101016;border-radius:50%;position:absolute;width:23vw;padding:2.3vw 2.5vw;box-shadow:5px 6px #16121b;animation:pop .38s cubic-bezier(.22,.81,.29,1.25) backwards}
 .balloon:after{content:"";position:absolute;width:3vw;height:1.7vw;background:linear-gradient(29deg,black 15%,white 19% 61%,black 65%);clip-path:polygon(0 0,43% 0,100% 100%,0 54%);bottom:7%;right:0}
@@ -55,7 +55,7 @@
 .cut{position:absolute;width:155%;height:5px;left:-27%;top:51%;background:white;box-shadow:0 0 6px white,0 0 17px 7px #009dff,0 0 70px 23px #037bff}
 .paintroom{background:center/100% 100% url(/worlds/gallery.webp)}
 .museum{--pan:-31%;transform-origin:81% 67%}.easel{position:absolute;left:75.3%;top:55.3%;width:10.2%;height:24%;clip-path:polygon(0 0,80% 3%,100% 92%,24% 100%);background:#d5b986}
-.easel i{display:block;width:100%;height:100%;background:73% center/cover url(/worlds/cafe.webp);filter:saturate(.92)}
+.easel i{display:block;width:100%;height:100%;background:0 center/cover url(/worlds/cafe.webp);filter:saturate(.92)}
 .brush{position:absolute;top:67%;left:81.8%;width:7.4%;height:3px;transform-origin:right;background:linear-gradient(90deg,#4be0ff 0 8%,#bb7936 9%,#381500);animation:brush 2.4s ease-in-out infinite alternate}
 @keyframes brush{0%,40%{transform:rotate(9deg)}30%,70%{transform:rotate(-11deg)}100%{transform:rotate(25deg)}}
 .exhibit{perspective:1500px}.exhibit h2{position:absolute;width:100%;text-align:center;top:4%;font:italic min(4.7vw,7vh) BookItalic,Georgia;color:#fff7d6;text-shadow:0 3px 14px #081632}
@@ -78,48 +78,31 @@
 .caption{flex:1;padding:48px 26px 30px}.caption h2{font:normal 36px/1 Georgia;margin:18px 0}.caption p{margin-bottom:15px}.caption span,.caption small{font-size:13px;font-weight:bold}.journey .caption a,.journey .print{display:block;background:#162335;color:white;padding:12px;text-align:center;margin-top:20px}
 .slides{justify-content:center;gap:12px;margin-top:16px}.slides button{color:#182038}
 .journey .closeX{position:absolute;right:20px;top:18px;font:28px/1 Space;z-index:2;width:36px;height:36px;border-radius:50%;background:#131b23;color:white}
-.coffee{background:#28130c}
-.cafeArt{position:absolute;inset:0;background:url(/worlds/cafe.webp) 65% 50%/100% 100%;image-rendering:pixelated}
-.snow{position:absolute;left:46%;right:3%;height:57%;clip-path:polygon(0 0,100% 0,100% 100%,90% 100%,90% 55%,94% 18%,81% 19%,79% 90%,0 100%);overflow:hidden}
-.snow i{position:absolute;top:-5%;background:white;width:3px;height:3px;animation:snow linear infinite}
-@keyframes snow{to{transform:translate(-40px,70vh)}}
-.steam,.typingLight,.lamp{position:absolute;pointer-events:none}
-.steam{left:69%;top:44%;height:9%;width:.5%;border-radius:90%;background:#ffeacf;filter:blur(4px);animation:steam 2.6s infinite}
-@keyframes steam{from{transform:translateY(30%);opacity:0}40%{opacity:.8}to{opacity:0;transform:translate(-5px,-80%) scale(2)}}
-.lamp{left:72%;top:10%;width:16%;height:40%;background:radial-gradient(ellipse,#ff990752,transparent 70%);animation:beat 5s infinite alternate}
-.typingLight{top:50%;left:79%;width:10%;height:12%;background:radial-gradient(#ffd59477,transparent 70%);animation:stars 1.3s infinite alternate}
-.board{position:absolute;left:8vw;top:50%;transform:translateY(-50%);background:linear-gradient(140deg,#18392d,#09221e 85%);border:10px ridge #a86231;box-shadow:0 0 0 3px #260f09,0 0 0 8px #b7753a,0 0 0 12px #341509,12px 20px 5px #19070280,inset 0 0 25px #0008;color:#fff3cb;width:min(38vw,530px);padding:clamp(14px,3vh,34px) 2.5vw;max-height:92%;overflow:auto;font:clamp(14px,1.75vh,18px)/1.2 Silk,monospace}
-.board h2{font:clamp(19px,min(2.25vw,4.6vh),36px)/1.1 Silk;text-align:center}
-.cup{text-align:center;display:flex;align-items:center;gap:18px;margin:1vh auto}.cup:before,.cup:after{content:"";flex:1;height:2px;background:#e6c994}
-.board label{display:block;margin:1.3vh 0}.board input,.board textarea{background:#0512105e;border:2px solid #ffe9bfcc;width:100%;display:block;margin-top:.55vh;font:16px Space;padding:6px 10px;min-height:37px;cursor:text;color:#fff7e8;border-radius:0}
-.board textarea{height:clamp(62px,10vh,130px);resize:vertical}
-.journey .send,.journey .send:hover{color:#2b1206;background:#ffb439;box-shadow:inset 0 -4px #ce6e12,3px 4px #140902;width:100%;padding:1.5vh 4px;margin-top:.5vh}
-.journey .send:hover{background:#ffdb76}.board div[role]{font:14px Space;text-align:center}.direct{justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:1.7vh;font:14px Space}.board a:hover,.direct button{text-decoration:underline}
-.thanks{position:absolute;right:10%;top:15%;font:18px Silk;color:#291200;background:#fff7eb;padding:10px}
+.contactWorld{container:cafe/size}
+.cafeStill{position:absolute;inset:0;background:#0a1238 url(/worlds/cafe.webp) center/cover;pointer-events:none;transition:opacity .4s,visibility 0s .4s}.cafeStill.gone{opacity:0;visibility:hidden}.cafeStill.under{z-index:-3}.contactWorld:has(.cafeStill.under) .cafe::before{display:none}.contactWorld:has(.cafeStill.under) .menu{background-color:#1b1c20}
 .journey .resumeSheet{padding:42px;width:590px;color:#182439;background:#fff;font-size:16px}.resumeSheet h2{font:bold 28px Space;line-height:1.2;margin:12px 0}.resumeSheet h3{margin:23px 0 8px;color:#175cb8;font-weight:bold}.resumeSheet p{margin-bottom:13px}
-@media(hover:hover){.journey .coffee,.journey .coffee button,.journey .coffee a,.journey .coffee label{cursor:url(/worlds/pointer.svg) 1 1,pointer}}
 @media(max-aspect-ratio:12/10){
-.hud h1{top:17%;font-size:6.9vw;justify-content:center;gap:.24em}.role,.locale{top:65%}.rotateHint{bottom:21%!important}.heroActions{top:82%;left:50%;transform:translateX(-50%);white-space:nowrap}.poster{width:64vw}.board{width:45vw;left:5vw}.balloon{width:30vw;padding:3vw;font-size:2.6vw}.pos0{width:48vw}.pos1{left:86%}.pos2{left:70%}.pos5{left:13%}.museum{--pan:-15%;transform-origin:65% 67%}.paintroom{width:170%;left:-72%;right:auto}.exhibitFrame:not(.pos0){width:19vw}.exhibitFrame.pos2,.exhibitFrame.pos3{width:14vw}.frameNav{bottom:4%}
+.hud h1{top:17%;font-size:6.9vw;justify-content:center;gap:.24em}.role,.locale{top:65%}.rotateHint{bottom:21%!important}.heroActions{top:82%;left:50%;transform:translateX(-50%);white-space:nowrap}.poster{width:64vw}.balloon{width:30vw;padding:3vw;font-size:2.6vw}.pos0{width:48vw}.pos1{left:86%}.pos2{left:70%}.pos5{left:13%}.museum{--pan:-15%;transform-origin:65% 67%}.paintroom{width:170%;left:-72%;right:auto}.exhibitFrame:not(.pos0){width:19vw}.exhibitFrame.pos2,.exhibitFrame.pos3{width:14vw}.frameNav{bottom:4%}
 }
 @media(max-width:760px),(max-aspect-ratio:3/4){
-.journey{--top:62px;--base:56px}.journey .menu{display:block;font:22px Arial;margin-left:20px}.mast nav{display:none;background:#070b13f8;width:100%;height:auto;top:100%;padding:26px;gap:22px;flex-direction:column}.mast nav.open{display:flex}.journey .cv{margin-left:auto;padding:7px 13px;font-size:13px}.mark{font-size:28px!important}
-.links{gap:9px}.links a{padding:0}.links svg{width:18px}.sound b{display:none}.journey .proceed,.journey .rotateHint{font-size:10px;letter-spacing:.05em;white-space:nowrap}.journey .proceed{left:54%}
+.journey{--top:62px;--base:56px}.mast .menu{display:block;font:22px Arial;margin-left:20px}.mast nav{display:none;background:#070b13f8;width:100%;height:auto;top:100%;padding:26px;gap:22px;flex-direction:column}.mast nav.open{display:flex}.journey .cv{margin-left:auto;padding:7px 13px;font-size:13px}.mark{font-size:28px!important}
+.dock .links{gap:9px}.dock .links a{padding:0}.dock .links svg{width:18px}.dock .sound b{display:none}.journey .proceed,.journey .rotateHint{font-size:10px;letter-spacing:.05em;white-space:nowrap}.journey .proceed{left:54%}
 .hud h1{top:15.5%;font-size:7.8vw;letter-spacing:-.065em;gap:.2em}.hud h1 span:last-child{margin-right:0;letter-spacing:-.065em}.constellation{inset:var(--top) 4vw var(--base)}
 .role,.locale{top:66%;font-size:clamp(14px,3.6vw,20px)}.role:after,.locale:after{display:none}.hud small,.locale time{font-size:10px}.hud small{margin-bottom:5px}.heroActions{top:79%;gap:8px}.journey .heroActions button{padding:11px 18px;font-size:14px}.rotateHint{bottom:36.5%!important;background:#061326fa!important;border-radius:19px;padding:3px 9px}.poster{width:80vw;top:45%}
 .balloon{font-size:clamp(16px,4.6vw,27px);line-height:1.06;width:42vw;padding:5vw 4vw;border-width:3px;box-shadow:3px 3px #120c10}.b0,.b1{top:5%}.b2,.b3{bottom:6%}.balloon:after{width:6vw;height:4vw}
 .panelArt{background-position:center center}.exhibit h2{font-size:9vw;top:3%}.exhibitFrame:not(.pos0){width:24%;top:22%}.exhibitFrame.pos0{width:82vw;left:50%;top:46%}.exhibitFrame.pos1{left:18%}.exhibitFrame.pos2{left:50%}.exhibitFrame.pos3{left:82%}.exhibitFrame.pos4{left:18%;top:70%}.exhibitFrame.pos5{left:50%;top:70%}
 .plaque{font-size:10px;padding:2px 4px}.frameNav{bottom:4%;width:85%;left:50%}.frameNav div{min-width:55%}.details article{display:block;width:78vw}.detailImage{width:100%;min-height:44vw}.caption{padding:20px}.caption h2{margin:10px 0;font-size:28px}
 .journey .closeX{right:10px;top:10px}.museum{--pan:0%;transform-origin:50% 67%}.paintroom{width:300%;left:-193%}
-.cafeArt{height:43%;background-size:cover;background-position:right 51%}.board{width:min(89vw,500px);left:50%;top:auto;bottom:2.5%;transform:translateX(-50%);padding:1.5vh 5vw;max-height:63%;font:14px Silk;border-width:5px;box-shadow:0 0 0 3px #2d1007,0 0 0 6px #bd7738}.cup{display:none}.board label{margin:.6vh 0}.board input,.board textarea{margin:0;padding:3px 8px;min-height:32px}.board textarea{height:7vh}.journey .send{padding:1vh}.direct{font-size:12px;margin-top:1.1vh}.journey .resumeSheet{padding:25px}
+.journey .resumeSheet{padding:25px}
 }
 @media(max-height:590px) and (orientation:landscape){
-.journey{--top:46px;--base:40px}.hud h1{font-size:5vw;top:31%;justify-content:space-between}.role,.locale{top:55%;font-size:14px}.heroActions,.rotateHint,.cup{display:none!important}.board{top:50%;bottom:auto;left:5%;transform:translateY(-50%);width:44%;max-height:88%;padding:8px 15px;font-size:12px}.cafeArt{height:100%}.balloon{font-size:3vh;padding:2vh;width:24vw}.exhibit h2{display:none}.pos0,.exhibitFrame.pos0{width:55vh;top:40%}.frameNav{padding:0;bottom:4%}.plaque{display:none}
+.journey{--top:46px;--base:40px}.hud h1{font-size:5vw;top:31%;justify-content:space-between}.role,.locale{top:55%;font-size:14px}.heroActions,.rotateHint,.world3 .dock{display:none!important}.journey .contactWorld{bottom:0}.balloon{font-size:3vh;padding:2vh;width:24vw}.exhibit h2{display:none}.pos0,.exhibitFrame.pos0{width:55vh;top:40%}.frameNav{padding:0;bottom:4%}.plaque{display:none}
 }
 @media print{.journey{height:auto!important}.viewport,.mast,.dock,.resumeSheet button{display:none!important}.journey .resumeSheet{max-height:none;position:static;width:100%;max-width:100%;margin:0}.resumeSheet::backdrop{background:white}}
 html:has(.journey dialog[open]){overflow:hidden}
 .detailImage img{height:auto}
 @media(prefers-reduced-motion:reduce){.journey *,.journey *::before,.journey *::after{animation:none!important;transition:none!important}}
 
-.journey dialog p{color:inherit;font:16px/1.5 Space,sans-serif}.journey .caption a,.journey .resumeSheet a{font-size:inherit}.journey .mast nav a{font-size:15px}.journey .direct a{font-size:inherit}
+.journey dialog p{color:inherit;font:16px/1.5 Space,sans-serif}.journey .caption a,.journey .resumeSheet a{font-size:inherit}.journey .mast nav a{font-size:15px}
 
 .resumeSheet .job{margin-bottom:14px}.journey .resumeSheet .job p{margin-bottom:4px}.resumeSheet ul{list-style:disc;padding-left:20px;font-size:15px;line-height:1.45}

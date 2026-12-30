@@ -36,8 +36,8 @@
 .cafe .sound[aria-pressed="true"] i:nth-child(3) { animation-duration: .7s; }
 @keyframes cafe-bars { to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .cafe .sound[aria-pressed="true"] i { animation: none; transform: scaleY(.8); } }
-@media (max-aspect-ratio: 19/20) { .cafe .sound { font-size: 11px; } .cafe.box .sounds { left: auto; right: 4vw; top: max(4%, 24px); bottom: auto; } }
-@media (max-aspect-ratio: 19/20) { .cafe.box .zoom { left: 50%; bottom: max(8%, 40px); transform: translateX(-50%); } }
+@container cafe (max-aspect-ratio: 19/20) { .cafe .sound { font-size: 11px; } .cafe.box .sounds { left: auto; right: 4vw; top: max(4%, 24px); bottom: auto; } }
+@container cafe (max-aspect-ratio: 19/20) { .cafe.box .zoom { left: 50%; bottom: max(8%, 40px); transform: translateX(-50%); } }
 .cafe .veil { position: absolute; inset: 0; background: #0a1238; opacity: 0; pointer-events: none; transition: opacity .16s; }
 .cafe .veil.on { opacity: 1; }
 
@@ -84,6 +84,6 @@
 .cafe .says::after { content: ""; position: absolute; right: -12px; bottom: 25%; width: 12px; height: 8px; background: #fffaea; box-shadow: 0 4px #241318, 0 -4px #241318; }
 .cafe .says.on { opacity: 1; transform: translate(-100%, 0); transition: opacity .1s steps(2), transform .2s steps(3); }
 
-.cafe .below { left: 4vw; right: 4vw; bottom: 3vh; height: min(52vh, 460px); background-color: #1b1c20; box-shadow: 0 0 0 3px #2c171b, 0 0 0 9px #a5623a, 0 0 0 12px #5c2f2a; }
-@media (max-aspect-ratio: 19/20) { .cafe:not(.box) .zoom button { font-size: 11px; } }
+.cafe .below { left: 4vw; right: 4vw; bottom: 3vh; height: min(52cqh, 460px); background-color: #1b1c20; box-shadow: 0 0 0 3px #2c171b, 0 0 0 9px #a5623a, 0 0 0 12px #5c2f2a; }
+@container cafe (max-aspect-ratio: 19/20) { .cafe:not(.box) .zoom button { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .cafe .menu, .cafe.box .menu { transition: none; } .cafe .says.on { transition: none; } }

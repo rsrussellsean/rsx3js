@@ -13,7 +13,7 @@ type Status = "" | "sending" | "sent" | "failed" | "empty";
 export interface View { look: (box: boolean) => void; turnBy: (degrees: number) => void; glide: (perSecond: number) => void; carry: (x: number, y: number) => void; letGo: () => void; pet: () => void; follow: (cat: (s: Spot | null) => void) => void; listen: (ear: (h: Heard) => void) => void; nudged: (by: (n: "near" | "tap" | "gone") => void) => void }
 const over = (s: Spot): CSSProperties => ({ left: `${s.x * 100}%`, top: `${s.y * 100}%`, width: `${s.w * 100}%`, height: `${s.h * 100}%` });
 
-export default function MenuBoard({ layout, act, send, view, box, setBox }: { layout: Layout; act: (a: Act) => void; send: (l: Letter) => Promise<void>; view: View; box: boolean; setBox: (on: boolean) => void }) {
+export default function MenuBoard({ layout, act, send, view, box, setBox, here = true, still = false }: { layout: Layout; act: (a: Act) => void; send: (l: Letter) => Promise<void>; view: View; box: boolean; setBox: (on: boolean) => void; /** the visitor is in the café */ here?: boolean; /** there is only a still picture */ still?: boolean }) {
   const [status, set] = useState<Status>(""), [copied, copy] = useState("Copy"), [hi, greet] = useState(0), [veil, cover] = useState(false), [held, hold] = useState(false), root = useRef<HTMLDivElement>(null), drag = useRef({ id: -1, x: 0, from: 0, at: 0, speed: 0, on: false });
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (status === "sending") return;
@@ -25,15 +25,16 @@ export default function MenuBoard({ layout, act, send, view, box, setBox }: { la
   const copyEmail = async () => { try { await navigator.clipboard.writeText(EMAIL); copy("Copied!"); setTimeout(() => copy("Copy"), 2500); } catch { copy("Select it"); } };
   const sound = useRef<CafeSound | null>(null), [heard, hear] = useState<Record<Channel, "off" | "on" | "failed">>({ music: "off", effects: "off" });
   useEffect(() => { view.listen((h) => sound.current?.hear(h)); return () => { view.listen(() => {}); sound.current?.dispose(); sound.current = null; }; }, [view]);
+  useEffect(() => { sound.current?.leave(!here); }, [here]);
   const toggle = (c: Channel) => { const on = heard[c] !== "on", now = (v: "off" | "on" | "failed") => hear((h) => ({ ...h, [c]: v })); now(on ? "on" : "off"); (sound.current ??= new CafeSound()).play(c, on).catch(() => now("failed")); };
   const go = useCallback((on: boolean) => {
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { setBox(on); view.look(on); return; }
     cover(true); setTimeout(() => { setBox(on); view.look(on); setTimeout(() => cover(false), 80); }, 180); // reduced motion: a short fade, no flight
   }, [setBox, view]);
   useEffect(() => {
-    if (!box) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") go(false); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); view.turnBy(e.key === "ArrowLeft" ? 4 : -4); } };
+    if (!box || !here) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") go(false); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); view.turnBy(e.key === "ArrowLeft" ? 4 : -4); } };
     addEventListener("keydown", key); return () => removeEventListener("keydown", key);
-  }, [box, go, view]);
+  }, [box, here, go, view]);
 
   // Sideways drags turn the box. A press only becomes a drag after a few pixels, so clicks on him still land.
   const down = (e: PointerEvent) => { if (box && e.isPrimary && e.button === 0) { drag.current = { id: e.pointerId, x: e.clientX, from: e.clientX, at: e.timeStamp, speed: 0, on: false }; view.glide(0); } };
@@ -58,8 +59,8 @@ export default function MenuBoard({ layout, act, send, view, box, setBox }: { la
   const says = status === "sent" ? "Thanks for stopping by!" : hi > 0 ? "Hi there!" : "", below = !layout.board;
   return (
     <div ref={root} className={`cafe ${box ? "box" : ""} ${held ? "held" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <button type="button" className="spot" style={over(layout.him)} aria-label="Wave to Russell" onClick={wave} />
-      <button type="button" className="spot" style={over(layout.cup)} aria-label="Warm up the coffee" onClick={() => act("steam")} />
+      {!still && <><button type="button" className="spot" style={over(layout.him)} aria-label="Wave to Russell" onClick={wave} />
+      <button type="button" className="spot" style={over(layout.cup)} aria-label="Warm up the coffee" onClick={() => act("steam")} /></>}
       {box && layout.board && <button type="button" className="spot" style={over(layout.board)} aria-label="Back to the contact form" onClick={() => go(false)} />}
       <p className={`says ${says && !held ? "on" : ""}`} style={{ left: `${(layout.him.x + layout.him.w * 0.12) * 100}%`, top: `${layout.him.y * 100}%` }} aria-live="polite">{says}</p>
       <button ref={cat} type="button" hidden className={`spot cat ${carrying ? "carried" : ""}`} aria-label="Pet the cat, or hold to carry it" onPointerDown={pick} onPointerMove={pull} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onContextMenu={(e) => e.preventDefault()} onClick={(e) => { if (e.detail === 0) view.pet(); }} />
@@ -74,7 +75,7 @@ export default function MenuBoard({ layout, act, send, view, box, setBox }: { la
         <footer><Cup /><div><div className="direct"><a href={`mailto:${EMAIL}`}>{EMAIL}</a><button type="button" onClick={copyEmail}>{copied}</button></div>
         <div className="links"><a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a><a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a></div></div><Cake /></footer>
       </form>
-      <div className="zoom"><button type="button" onClick={() => go(!box)}>{box ? "Back to the table" : "See the whole café"}</button>{box && <p>Drag to turn</p>}</div>
+      {!still && <div className="zoom"><button type="button" onClick={() => go(!box)}>{box ? "Back to the table" : "See the whole café"}</button>{box && <p>Drag to turn</p>}</div>}
       <div className="sounds">{([["music", "Music"], ["effects", "SFX"]] as const).map(([c, name]) => <button key={c} type="button" className={`sound ${c}`} aria-pressed={heard[c] === "on"} onClick={() => toggle(c)}><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><span aria-live="polite">{heard[c] === "failed" ? `${name} failed, retry` : `${name} ${heard[c]}`}</span></button>)}</div>
       <div className={`veil ${veil ? "on" : ""}`} aria-hidden="true" />
     </div>

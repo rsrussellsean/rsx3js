@@ -9,8 +9,8 @@ import { newPose, type Frame } from "@/styles3d/screen";
 import { dreamerPose, type Mood } from "./dreamer";
 import { Cat, GRIP } from "./cat";
 import { aimCamera, clampTurn, isTall } from "./camera";
-import { buildGarden } from "./garden";
-import { art } from "./kit";
+import { growGarden, type Garden } from "./garden";
+import { art, gently, now } from "./kit";
 import { stroke } from "./catPoses";
 import { PERCHES } from "./perches";
 import type { Heard } from "./cafeSound";
@@ -36,7 +36,7 @@ const PURRS: ReadonlySet<string> = new Set(["petted", "flop", "happy", "purr", "
 export class ContactWorld {
   readonly scene = new Scene(); readonly camera = new PerspectiveCamera(22, 1, 0.5, 260); /** One set of picture buffers for each view, so the zoom never stops to make new ones. */
   private near = this.pixels(270, 3); private wide = this.pixels(480, 2);
-  private garden = buildGarden(); private room = buildRoom(); private cat = new Cat(); private wear = new Dreamer(); private seat = new Group(); private laptop: Object3D | null = null; private letter: Mesh; private replies: Replies;
+  private room = buildRoom(); private cat = new Cat(); private wear = new Dreamer(); private seat = new Group(); private laptop: Object3D | null = null; private letter: Mesh; private replies: Replies;
   private drawn = -1; private shape = ""; private last: Record<Act, number> = { wave: -99, steam: -99, type: -99, send: -99 }; private woke = 0; private shoes: [MeshStandardMaterial, Color][] = [];
   zoom = 0; turn = 0; private goal = 0; private spin = 0; private turned = false; private before = -1; private busy = false; private warm = false;
   /** Called when the camera comes to rest, so the HTML can be laid out again. */
@@ -47,8 +47,10 @@ export class ContactWorld {
   onHear: (h: Heard) => void = () => {};
   calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  constructor() {
-    const { scene, garden, room, seat } = this; scene.fog = new Fog("#0a1238", 400, 900); scene.background = new Color("#0a1238");
+  /** Build it without stopping the page. */
+  static async gently() { const garden = await gently(growGarden()); await new Promise((r) => setTimeout(r)); return new ContactWorld(garden); }
+  constructor(private garden: Garden = now(growGarden())) {
+    const { scene, room, seat } = this; scene.fog = new Fog("#0a1238", 400, 900); scene.background = new Color("#0a1238");
     scene.add(garden.near, garden.far, room.world, this.cat.group, new AmbientLight("#4a4478", 0.35));
     seat.position.set(SEAT[0], LIFT, SEAT[2]); seat.rotation.y = FACING; seat.scale.setScalar(SIZE); scene.add(seat);
     this.replies = new Replies(scene, this.room.moving);
@@ -164,6 +166,8 @@ export class ContactWorld {
     const to = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion); for (const m of [...room.halos, ...garden.halos]) { m.quaternion.copy(camera.quaternion); m.position.copy(m.userData.at).addScaledVector(to, m.userData.front); }
   }
 
+  /** Get ready to draw without freezing the page. Call once he is in, and draw when it resolves; both views share what it builds. */
+  prepare(gl: WebGLRenderer) { return this.near.prepare({ gl, scene: this.scene, camera: this.camera }); }
   draw(gl: WebGLRenderer, a: AvatarHandle, t: number, out: Frame["out"]) {
     const held = Math.floor(t * FPS + 1e-4) / FPS, shape = `${out.w}x${out.h}`; const resized = shape !== this.shape, moving = this.travel(this.before < 0 ? 0 : Math.min(0.1, Math.max(0, t - this.before))); this.before = t;
     if (resized || moving) { this.layout(out.w, out.h); this.dressView(); this.shape = shape; } if (resized) this.drawn = -1; if (this.room.sign.userData.ready) { this.room.sign.userData.ready = false; this.drawn = -1; }

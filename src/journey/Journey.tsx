@@ -52,7 +52,7 @@ function Sound(){
 }
 export default function Journey(){
  const [p,set]=useState(0),[ready,setReady]=useState(false),[reduced,reduce]=useState(false),[moved,move]=useState(false);
- const [gl,enable]=useState(false),[menu,toggle]=useState(false);
+ const [gl,enable]=useState<boolean|null>(null),[menu,toggle]=useState(false);
  const o=useRef<Orbit>({angle:0,height:0,velocity:0,react:0,x:0,y:0,enter:0,reduce:false});
  const drag=useRef<{x:number;y:number;first:number;firstY:number}|null>(null);
  const root=useRef<HTMLElement>(null),resume=useRef<HTMLDialogElement>(null);
@@ -104,7 +104,7 @@ export default function Journey(){
    <div className="track"><i style={{width:(p/END*100)+"%"}}/></div>
   </header>
   <div className="viewport">
-   <section className="world contactWorld" aria-label="Contact" inert={s!==3} style={{visibility:p<10?"hidden":"visible"}}><Cafe/></section>
+   <section className="world contactWorld" aria-label="Contact" inert={s!==3} style={{visibility:p<10?"hidden":"visible"}}><Cafe near={p>5.5} shown={p>=10} here={s===3} gl={gl}/></section>
    <section className="world galleryWorld" aria-label="Projects" inert={s!==2} style={{visibility:p<4.55||zoom>=1?"hidden":"visible",opacity:1-span(zoom,.68,1)}}><Gallery active={frame} zoom={zoom} paint={paint} jump={i=>jump(frameStop(i))}/></section>
    <section className="world aboutWorld" aria-label="About and skills" inert={s!==1} style={{visibility:p<.42||s>1?"hidden":"visible"}}><Anime panel={panel} slash={slash}/></section>
    <section className="world landing" aria-label="Home" inert={s!==0} style={{visibility:s>0?"hidden":"visible",opacity:1-span(enter,.89,1)}}>

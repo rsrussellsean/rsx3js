@@ -53,7 +53,7 @@ HOME 3D workstation → into the laptop → ABOUT colour anime → katana slash 
 
 - Type is reviewed in steps 2 and 3 as part of the quality bar.
 - Motion tied to scrolling runs backwards exactly. Reactions last under a second and never block a click. Nothing moves behind text being read.
-- Sound is off until asked for. The pixel café has two buttons, Music for its own loop (ten seconds of lo-fi pixel-game jazz, made with ElevenLabs) and SFX for four quiet sounds made in code: the fire, a purr while the cat is petted or kneads, piano notes for the keys it presses, and a small mew when it is picked up. No other world plays them, and they pause while the tab is hidden.
+- Sound is off until asked for. The pixel café has two buttons, Music for its own loop (ten seconds of lo-fi pixel-game jazz, made with ElevenLabs) and SFX for four quiet sounds made in code: the fire, a purr while the cat is petted or kneads, piano notes for the keys it presses, and a small mew when it is picked up. They are heard only in the café, and pause while the tab is hidden or the visitor scrolls away.
 
 ## What strong 3D sites do
 

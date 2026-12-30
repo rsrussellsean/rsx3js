@@ -1,7 +1,7 @@
 /** 16-bit pixel art: drawn tiny, limited to a fixed palette, enlarged with hard edges. */
 import { Color, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NearestFilter, Vector3, WebGLRenderTarget } from "three";
-import { feed, GBuffer, READ, readUniforms } from "./gbuffer";
-import { draw, drawTo, fit, pass, type Frame, type Style } from "./screen";
+import { feed, GBuffer, prepareShadows, READ, readUniforms } from "./gbuffer";
+import { draw, drawTo, fit, pass, prepare, type Frame, type Style } from "./screen";
 
 /** Sunset room: plum shadows, dusty rose, orange and gold light, a little teal, one electric blue. */
 export const SUNSET = [
@@ -72,6 +72,15 @@ export class PixelStyle implements Style {
   private shrink = pass({ ...this.read, tColor: { value: null }, uPx: { value: [0, 0] }, uExposure: { value: 1 }, uDither: { value: 0 }, uRich: { value: 1.2 }, uKeep: { value: 1 }, uReach: { value: 14 }, uOpen: { value: 0 }, uPalette: { value: this.colours.map((h) => { const c = new Color().setStyle(h, LinearSRGBColorSpace); return new Vector3(c.r, c.g, c.b); }) } }, SHRINK, { COLORS: this.colours.length });
   private grow = pass({ tSmall: { value: null } }, GROW);
 
+  /** Build everything this style needs in the background, so the first picture does not freeze the page. */
+  async prepare({ gl, scene, camera }: Pick<Frame, "gl" | "scene" | "camera">) {
+    // One group after another: started together they would crowd out the rest of the page.
+    for (const start of [() => prepareShadows(gl, scene, camera, this.small), () => this.g.prepare(gl, scene, camera), () => { gl.setRenderTarget(this.lit); return gl.compileAsync(scene, camera); }, () => prepare(gl, this.shrink, this.small), () => prepare(gl, this.grow, null)]) {
+      const was = gl.getRenderTarget(), done = start(); gl.setRenderTarget(was); await done;
+    }
+    // The first use of each program makes the browser stop and check it: a few at a time, between frames.
+    let from = performance.now(); for (const p of [...(gl.info.programs ?? [])] as { getUniforms?: () => unknown }[]) { p.getUniforms?.(); if (performance.now() - from > 12) { await new Promise((r) => setTimeout(r)); from = performance.now(); } }
+  }
   /** `fresh: false` shows the last drawing again without redrawing the scene. */
   render({ gl, scene, camera, out }: Frame, fresh = true) {
     const size = Math.max(2, Math.round(out.h / this.lines)), w = Math.ceil(out.w / size), h = Math.ceil(out.h / size);
