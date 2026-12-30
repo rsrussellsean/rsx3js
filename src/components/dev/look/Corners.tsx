@@ -6,7 +6,7 @@ import { AdditiveBlending, CanvasTexture, CatmullRomCurve3, DoubleSide, LineCurv
 import { nightCafe, swirlWall } from "./paintings";
 import { Box, Cone, Lettering, Model, Rod, Tube, type V3 } from "./props";
 
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** Repeatable scatter. */
 const rnd = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -62,12 +62,12 @@ function Picture({ map, at, turn, w, done = 1 }: Painted) {
     <mesh position={[0, 0, 0.014]} material={m} receiveShadow><planeGeometry args={[w, h]} /></mesh>
   </group>;
 }
-function Beam({ at, turn }: { at: V3; turn?: V3 }) {
+export function Beam({ at, turn }: { at: V3; turn?: V3 }) {
   const m = useMemo(() => new MeshBasicMaterial({ color: "#ffdca0", transparent: true, opacity: 0.045, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }), []);
   return <mesh position={at} rotation={turn} material={m} userData={{ unlined: true }}><cylinderGeometry args={[0.12, 1.25, 4.4, 32, 1, true]} /></mesh>;
 }
 /** Sunflowers in a clay jar: ragged gold petals round a dark seed head. */
-function Sunflowers({ at }: { at: V3 }) {
+export function Sunflowers({ at }: { at: V3 }) {
   const heads: [number, number, number, number][] = [[-0.3, 1.28, 0.1, 0.2], [0.02, 1.5, 0, 0.23], [0.32, 1.3, 0.08, 0.2], [-0.14, 1.08, 0.26, 0.17], [0.2, 1.02, 0.27, 0.18]];
   return <group position={at}><Rod at={[0, 0.32, 0]} r={0.2} r2={0.28} h={0.64} color="#c98a3c" /><Rod at={[0, 0.66, 0]} r={0.2} h={0.07} color="#e8c47a" />
     {heads.map(([x, y, z, r], n) => <group key={n}><Tube curve={new LineCurve3(new Vector3(x * 0.2, 0.62, z * 0.2), new Vector3(x, y, z - 0.03))} r={0.02} color="#4f7a3a" /><group position={[x, y, z]} rotation={[-0.1 + z, x * 0.9, n]}>{range(13).map((i) => { const a = (i / 13) * Math.PI * 2; return <Cone key={i} at={[Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78, 0]} r={r * 0.3} h={r * 0.95} sides={4} turn={[0, 0, a - Math.PI / 2]} color={i % 3 ? "#f2b22e" : "#e08a1e"} />; })}<mesh position={[0, 0, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.45, 1]}><sphereGeometry args={[r * 0.52, 14, 10]} /><meshStandardMaterial color="#5a3216" roughness={0.9} /></mesh></group></group>)}

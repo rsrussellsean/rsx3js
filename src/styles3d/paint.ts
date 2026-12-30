@@ -101,6 +101,7 @@ const FINISH = /* glsl */ `
     for (int i = 0; i < 4; i++) { float a = float(i) * .7854; vec2 o = vec2(cos(a), sin(a)) * px; float differ = max(abs(idAt(p + o) - id), abs(idAt(p - o) - id)); e += step(.5, differ) * .5; if (folds) e = max(e, smoothstep(.45, 1.0, 1. - dot(normalAt(p + o), normalAt(p - o))) * .8); }
     return min(e, 1.);
   }
+  uniform float uCalm;
   void main() {
     vec2 px = 1. / uRes, at = vUv * uRes / uScale;
     vec3 g = texture2D(tTensor, vUv).xyz; float root = sqrt(max((g.x - g.y) * (g.x - g.y) + 4. * g.z * g.z, 0.)); vec2 v = vec2(.5 * (g.x + g.y + root) - g.x, -g.z);
@@ -119,6 +120,7 @@ const FINISH = /* glsl */ `
       float drawn = max(line(w, weight, k < 2.5 || k > 3.5), .5 * line(w, weight * 1.7, false)); c = mix(c, him > 1.5 ? vec3(.035, .025, .075) : k > 1.5 && k < 2.5 ? vec3(.30, .10, .13) : vec3(.045, .03, .08), drawn); e = 0.;
     } c = mix(c, c * vec3(.34, .27, .36), e * near * .95 * smoothstep(.05, .3, soft(at / 20. + 70.)));
     float weave = (sin(at.x * 2.1) * sin(at.y * 2.1)) * .5 + soft(at * 1.3) - .5; c += weave * (him > .5 ? .004 : .016);
+    float grey = dot(c, vec3(.299, .587, .114)); c = mix(c, vec3(grey) * vec3(1.03, 1., .95), uCalm * (him > .5 ? .45 : 1.));
     vec2 q = vUv - .5; c *= 1. - .30 * smoothstep(.25, .85, dot(q, q) * 2.);
     gl_FragColor = vec4(c, 1.);
   }`;
@@ -129,6 +131,10 @@ export class PaintStyle implements Style {
   /** Share of full resolution the brush works at. */
   detail = 0.62;
   exposure = 1;
+  /** Where the light on him comes from, as seen by the camera. */
+  readonly key = new Vector3(0.42, 0.66, 0.62).normalize();
+  /** 0 keeps the paint at full strength; towards 1 the colours go quiet, his less than the room. */
+  calm = 0;
   /** Which way his eyes face on screen, so the catchlights sit on the iris. */
   readonly gaze = new Vector2();
   private lit = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
@@ -138,7 +144,7 @@ export class PaintStyle implements Style {
   private tens = pass({ tColor: { value: null }, uPx: { value: [0, 0] } }, TENSOR);
   private blur = pass({ tTensor: { value: null }, uStep: { value: [0, 0] } }, BLUR);
   private kuwahara = pass({ tColor: { value: null }, tTensor: { value: null }, uPx: { value: [0, 0] } }, KUWAHARA, { RADIUS: 5, SHARP: "0.12" });
-  private finish = pass({ ...this.read, tPaint: { value: null }, tTensor: { value: null }, uGaze: { value: this.gaze }, uKey: { value: new Vector3(0.42, 0.66, 0.62).normalize() }, uScale: { value: 1 }, uSeed: { value: 0 } }, FINISH);
+  private finish = pass({ ...this.read, tPaint: { value: null }, tTensor: { value: null }, uGaze: { value: this.gaze }, uKey: { value: this.key }, uScale: { value: 1 }, uSeed: { value: 0 }, uCalm: { value: 0 } }, FINISH);
 
   render({ gl, scene, camera, out }: Frame) {
     // Brush size is tied to picture height, so a large window gets the same strokes and not finer ones.
@@ -151,7 +157,7 @@ export class PaintStyle implements Style {
     set(this.blur, { tTensor: this.tensor.texture, uStep: [px[0], 0] }); draw(gl, this.blur, this.smooth);
     set(this.blur, { tTensor: this.smooth.texture, uStep: [0, px[1]] }); draw(gl, this.blur, this.tensor);
     set(this.kuwahara, { tColor: this.graded.texture, tTensor: this.tensor.texture, uPx: px }); draw(gl, this.kuwahara, this.painted);
-    feed(this.read, this.g, camera, out.w, out.h); set(this.finish, { tPaint: this.painted.texture, tTensor: this.tensor.texture, uScale: Math.max(out.h / 900, 0.5) }); drawTo(gl, this.finish, out);
+    feed(this.read, this.g, camera, out.w, out.h); set(this.finish, { tPaint: this.painted.texture, tTensor: this.tensor.texture, uScale: Math.max(out.h / 900, 0.5), uCalm: this.calm }); drawTo(gl, this.finish, out);
   }
   dispose() { for (const t of [this.lit, this.graded, this.tensor, this.smooth, this.painted, this.g]) t.dispose(); for (const m of [this.grade, this.tens, this.blur, this.kuwahara, this.finish]) m.dispose(); }
 }

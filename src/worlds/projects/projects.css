@@ -1,0 +1,9 @@
+.gallery-test{position:fixed;inset:0;background:#05070b}
+.gallery-test .stage{position:absolute;inset:0;background:#153d83;overflow:hidden}
+.stage>div:first-child{position:absolute!important;inset:0}
+/* Frames, plates and arrows are painted in the scene; these are the places to press. */
+.onWall,.turn{position:absolute;background:none;border:0;padding:0;cursor:pointer}
+.onWall{border-radius:3px;transition:left .5s,top .5s}.turn{width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%)}
+.onWall:hover,.onWall:focus-visible{outline:3px solid #f6c453;outline-offset:1px}
+.turn:hover,.turn:focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
+.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

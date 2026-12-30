@@ -16,6 +16,7 @@ Settled choices, what is still needed, and what the build has taught us.
 | Home | Avatar and workstation in the centre, thin lines and labels around | Russell |
 | About | 3D drawn as full-colour anime: kimono, katana, sunset village (replaces black ink) | Russell, 2026-12-23 |
 | Projects | Cobalt oil-painted museum; six gold frames; the avatar paints the café that leads to Contact | Russell, 2026-12-23 |
+| Projects look | The look-test paint style with a swirling Starry Night wall: big frame in the centre, five around it, avatar seated lower right at his easel, painted brass name plates, soft daylight. Full screen, no "Selected works" title. In `/look-test/projects`, not yet on the home page | Russell, 2026-12-30 |
 | Featured projects | Likhenyo, CalVision, Kat & Perry, Sereno, Gym Trainer, AI Chatbot | Russell, 2026-12-23 |
 | Hatchit Solutions | Left out | Russell, 2026-12-23 |
 | EzSign | Left out until Russell sends screenshots. Its address is a company sign-in page, so never link it | Russell |
